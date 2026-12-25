@@ -16,6 +16,8 @@ enum WipeEffect
 // Determines how to interpret coordinates given to [Screen] draw functions.
 //
 // Examples: https://docs.zquestclassic.com/zscript/lang/examples/draw_origin
+//
+// @versionadded 2.55.9
 enum DrawOrigin
 {
 	// When in a scrolling region (or scrolling to/from one), this is equal to [DRAW_ORIGIN_REGION].
@@ -52,25 +54,53 @@ enum DrawOrigin
 	DRAW_ORIGIN_SPRITE = 6L,
 };
 
-// Polygon rendering modes. Use with Screen->"Psuedo 3D" or "*3D" drawing functions. ie; Polygon, Quad, or Triangle
-// For more detail on these polygon rendering modes, see https://github.com/ZQuestClassic/ZQuestClassic/blob/main/third_party/allegro_legacy/docs/src/allegro._tx#L7808.
+// How [Screen->Quad], [Screen->Triangle], [Screen->Quad3D] and
+// [Screen->Triangle3D] (and their [bitmap] versions) fill the shape.
+//
+// The first three modes draw solid colors; the rest draw the texture (the
+// tile, combo or bitmap) stretched over the shape. The texture modes combine
+// these options:
+//
+// - Perspective (`P` in the name): textures with perspective correction,
+//   using each vertex's z. Only the 3D functions give vertices a z; with
+//   [Screen->Quad] and [Screen->Triangle], use the modes without `P`, which
+//   stretch the texture evenly across the screen.
+// - Masked (`MASK`): the texture's color 0 pixels (ex. a tile's transparent
+//   pixels) are not drawn. Otherwise they are drawn in color 0.
+// - Lit (`LIT`): tints the texture about halfway toward each vertex's color
+//   value, blending the tint between vertices. A value of 0 leaves it
+//   untinted.
+// - Translucent (`TRANS`): drawn about 50% see-through. Color 0 pixels are
+//   not drawn, even without `MASK`.
+//
+// Some modes use a color value for each vertex: the `cset` argument for
+// [Screen->Quad] and [Screen->Triangle] (the same for every vertex), or that
+// vertex's entry in the `csets` array for the 3D functions. Except for
+// [PT_COLSHADED], it is used as a palette index (0-255), not a CSet. Only the
+// 3D functions can give vertices different values, so with [Screen->Quad] and
+// [Screen->Triangle], [PT_FLATSHADED] is the same as [PT_FLAT].
+//
+// [PT_COLSHADED] reads each vertex's color value as a 24-bit RGB color
+// (0xRRGGBB). But an int only reaches 214747 (0x346DB), and the palette
+// lookup drops the low 3 bits of each channel, so red is always 0: only
+// blue/green shades are possible, and only with the 3D functions.
 enum PolygonRenderMode
 {
-	PT_FLAT                        = 0,  // Single color shading.
-	PT_FLATSHADED                  = 1,  // "" with flat shading (*3D only).
-	PT_COLSHADED                   = 2,  // "" with color shading (*3D only).
-	PT_TEXTURE                     = 3,  // Texture mapped polygon using 2d linear interpolation.
-	PT_PTEXTURE                    = 4,  // "".
-	PT_MASKTEXTURE                 = 5,  // Transparent texture mapped polygon using 2d linear interpolation.
-	PT_MASKPTEXTURE                = 6,  // "".
-	PT_LITTEXTURE                  = 7,  // "" with lighting (*3D only).
-	PT_LITPTEXTURE                 = 8,  // "" (*3D only).
-	PT_MASKLITTEXTURE              = 9,  // "" with transparency.
-	PT_MASKLITPTEXTURE             = 10, // "".
-	PT_TRANSTEXTURE                = 11, // Translucent texture mapped polygon using 2d linear interpolation.
-	PT_TRANSPTEXTURE               = 12, // "".
-	PT_MASKTRANSTEXTURE            = 13, // Translucent and transparent texture mapped polygon using 2d linear interpolation.
-	PT_MASKTRANSPTEXTURE           = 14, // "".
+	PT_FLAT                        = 0,  // One solid color: the first vertex's color value.
+	PT_FLATSHADED                  = 1,  // Steps through the palette between the vertices' color values.
+	PT_COLSHADED                   = 2,  // RGB gradient between the vertices' color values. Mostly broken; see above.
+	PT_TEXTURE                     = 3,  // Texture.
+	PT_PTEXTURE                    = 4,  // Texture, with perspective.
+	PT_MASKTEXTURE                 = 5,  // Masked texture.
+	PT_MASKPTEXTURE                = 6,  // Masked texture, with perspective.
+	PT_LITTEXTURE                  = 7,  // Lit texture.
+	PT_LITPTEXTURE                 = 8,  // Lit texture, with perspective.
+	PT_MASKLITTEXTURE              = 9,  // Masked, lit texture.
+	PT_MASKLITPTEXTURE             = 10, // Masked, lit texture, with perspective.
+	PT_TRANSTEXTURE                = 11, // Translucent texture.
+	PT_TRANSPTEXTURE               = 12, // Translucent texture, with perspective.
+	PT_MASKTRANSTEXTURE            = 13, // Masked, translucent texture.
+	PT_MASKTRANSPTEXTURE           = 14, // Masked, translucent texture, with perspective.
 };
 
 // Sprite lists. Used with [Screen->ClearSprites].
@@ -85,6 +115,8 @@ enum SpriteList
 };
 
 // Screen flags, used with [Screen->Flag] and [mapdata::Flag].
+//
+// @versionadded 2.55.10
 enum ScreenFlag
 {
 	// Room type
@@ -635,10 +667,10 @@ class screendata {
 	internal int RoomType;
 
 	// @zasm_var PUSHBLOCKX
-	internal int MovingBlockX;
+	internal const int MovingBlockX;
 
 	// @zasm_var PUSHBLOCKY
-	internal int MovingBlockY;
+	internal const int MovingBlockY;
 
 	// The layer of a currently moving pushblock.
 	// Is -1 and ignores writes if there is no pushblock currently moving.
@@ -994,7 +1026,16 @@ class screendata {
 	// @zasm_var SCREENDATA_MUSIC
 	internal musicdata Music;
 	
-	// The MIDI that plays on this screen.
+	// The MIDI that plays on this screen, in the numbering from before [musicdata]:
+	//
+	// - -4: use the dmap's music (as [MUSIC_INHERIT])
+	// - -3: no music (as [MUSIC_SILENCE])
+	// - -2, -1, 0: the built-in overworld, dungeon and level 9 MIDIs
+	// - 1 and up: the quest's own MIDIs
+	//
+	// Reads -1 when the music has enhanced music, which this numbering can't
+	// express. Setting it to a MIDI finds a [musicdata] that plays only that MIDI,
+	// or makes one.
 	//
 	// @deprecated Use [Music] / [musicdata::MIDI] instead!
 	// @zasm_var SCREENDATASCREENMIDI
@@ -1111,10 +1152,12 @@ class screendata {
 	// @zasm_var SCREENDATAHASITEM
 	internal int HasItem;
 
-	// Each entry is a separate 8-bit flag.
+	// The screen's flags as the engine stores them: 11 bytes of bitflags, each
+	// 0 to 255. Bit `b` of `ScreenFlags[i]` is `Flag[i * 8 + b]`, so the bits
+	// are numbered by [enum ScreenFlag].
 	//
 	// @deprecated Use [var Flag] instead.
-	// @length 10
+	// @length 11
 	// @zasm_var SCREENDATAFLAGS
 	internal int ScreenFlags[];
 
@@ -1174,6 +1217,7 @@ class screendata {
 	//
 	// [screen] must be a valid screen within the current [Region].
 	//
+	// @versionadded 2.55.8
 	// @zasm
 	//   POP D3
 	//   POP D2
@@ -1272,7 +1316,7 @@ class screendata {
 	//
 	// The result is then rotated by `rot_degrees` around the point `(rx, ry)`.
 	//
-	// @versionchanged 3.0 Filled pie slices used to draw garbage (often filling
+	// @versionchanged 2.55.16 Filled pie slices used to draw garbage (often filling
 	// everything but the slice) for wrap-around angle spans, slices partially
 	// offscreen, or tiny radii. All angle spans now draw correctly. Opaque fills
 	// with color 0 used to draw nothing; they now write color 0.
@@ -1428,6 +1472,7 @@ class screendata {
 	internal void DrawComboCloaked(int layer, int x, int y, int combo,
 								   int tilewidth, int tileheight, int flip = 0);
 
+	// @param [PolygonRenderMode] render_mode
 	// @zasm
 	//   QUADR
 	//   POPARGS D5 0.0015
@@ -1435,6 +1480,7 @@ class screendata {
 					   int x3, int y3, int x4, int y4, int w,
 					   int h, int cset, int flip, int texture, int render_mode);
 
+	// @param [PolygonRenderMode] render_mode
 	// @zasm
 	//   TRIANGLER
 	//   POPARGS D5 0.0013
@@ -1442,12 +1488,17 @@ class screendata {
 						   int x3, int y3, int w, int h, int cset,
 						   int flip, int texture, int render_mode);
 
+	// @param [PolygonRenderMode] render_mode
 	// @zasm
 	//   QUAD3DR
 	//   POPARGS D5 0.0008
 	internal void Quad3D(int layer, int[] pos, int[] uv, int[] csets, int[] size,
 						 int flip, int texture, int render_mode);
 
+	// Draws a textured triangle. Each of its three vertices in [pos] has an x, y and z.
+	//
+	// @versionchanged 2.55.20 No longer ignores the third vertex's z.
+	// @param [PolygonRenderMode] polytype
 	// @zasm
 	//   TRIANGLE3DR
 	//   POPARGS D5 0.0008
@@ -1607,7 +1658,7 @@ class screendata {
 
 	// Returns a pointer to the nth [lweapon] on the screen.
 	//
-	// @param [int] n - Between 1 and [NumLWeapons] (inclusive).
+	// @param n - Between 1 and [NumLWeapons] (inclusive).
 	// @zasm
 	//   POP D2
 	//   SUBV D2 1
@@ -1626,7 +1677,7 @@ class screendata {
 
 	// Returns a pointer to the nth [eweapon] on the screen.
 	//
-	// @param [int] n - Between 1 and [NumEWeapons] (inclusive).
+	// @param n - Between 1 and [NumEWeapons] (inclusive).
 	// @zasm
 	//   POP D2
 	//   SUBV D2 1
@@ -1672,6 +1723,7 @@ class screendata {
 	//
 	// Temporary only, for permanent use [Game->LoadTempScreen] and [mapdata::State].
 	//
+	// @versionadded 2.55.8
 	// @zasm
 	//   POP D2
 	//   REGION_TRIGGER_SECRETS D2
@@ -1770,9 +1822,12 @@ class screendata {
 	//   SCRTRIGGERCOMBO2 D2 D3 D1
 	internal bool TriggerCombo(int layer, int pos, int trig_index = 0);
 
-	// Returns a pointer to the nth [portal] on the screen.
+	// Returns a pointer to the nth [portal] on the screen, counting from 0 like
+	// [Portals] does. Pass -1 for the Magic Mirror's portal, which is not one of
+	// [Portals] and always exists: it does nothing while its [portal::DMap] is -1.
 	//
-	// @param [int] n - Between 1 and [NumPortals] (inclusive).
+	// @param n - Between 0 and [NumPortals] - 1 (inclusive), or -1.
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   LOADPORTAL D2

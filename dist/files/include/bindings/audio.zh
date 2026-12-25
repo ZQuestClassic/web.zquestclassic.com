@@ -104,6 +104,7 @@ class Audio {
 	// @zasm_var AUDIOPAN
 	internal int PanStyle;
 
+	// @versionadded 2.55.2
 	// @zasm_var GETMIDI
 	internal const int MIDI;
 	
@@ -172,9 +173,10 @@ class Audio {
 
 	// Resume [sfx] from where it was paused.
 	//
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
-	//   POP D2
-	//   CONTINUESFX D2
+	//   POP D0
+	//   CONTINUESFX D0
 	internal void ContinueSound(int sfx);
 
 	// Adjusts a multiplier for the volume of all MIDI, DIGI, and Enhanced
@@ -307,7 +309,7 @@ class Audio {
 	//   SETENHMUSICLOOP D2 D3
 	internal void SetMusicLoop(int start, int end);
 
-	// Plays the quest SFX [sfx] but with different properties.
+	// Plays the quest SFX [id] but with different properties.
 	//
 	// @zasm
 	//   PLAYSOUNDEX

@@ -427,6 +427,7 @@ class itemdata {
 	// The counter to increase when this item is picked up.
 	//
 	// @value [enum CounterIndex]
+	// @versionchanged 2.55.13 Values above 31 are no longer capped to 31.
 	// @zasm_var IDATACOUNTER
 	internal int Counter;
 
@@ -518,11 +519,13 @@ class itemdata {
 
 	// The counter for the `Use Cost`/`Use Cost 2` of the item.
 	//
+	// @versionchanged 2.55.13 Values above 32 are no longer capped to 32.
 	// @zasm_var IDATACOSTCOUNTER
 	internal int CostCounter;
 
 	// The counter for the `Use Cost`/`Use Cost 2` of the item.
 	//
+	// @versionchanged 2.55.13 Values above 32 are no longer capped to 32.
 	// @zasm_var IDATACOSTCOUNTER2
 	internal int CostCounter2;
 
@@ -948,7 +951,8 @@ class itemdata {
 	
 	// The [itemsprite]'s default movement flags.
 	//
-	// @value [enum MoveFlag]
+	// @index [enum MoveFlag]
+	// @length 11
 	// @versionadded 3.0
 	// @zasm_var IDATAMOVEFLAGS
 	internal bool MoveFlags[];
@@ -956,7 +960,8 @@ class itemdata {
 	// The fired [lweapon]'s default movement flags.
 	// Does not apply to some weapon types (ex. Sword, Hammer, Wand)
 	//
-	// @value [enum MoveFlag]
+	// @index [enum MoveFlag]
+	// @length 11
 	// @deprecated use [WeaponData] / [weapondata::MoveFlags] instead!
 	// @versionadded 3.0
 	// @zasm_var IDATAWMOVEFLAGS
@@ -966,7 +971,7 @@ class itemdata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFITEMDATA
@@ -977,7 +982,7 @@ class itemdata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFITEMDATA
@@ -998,7 +1003,7 @@ class itemdata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFITEMDATA

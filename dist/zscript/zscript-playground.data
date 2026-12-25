@@ -15802,6 +15802,7 @@ class Audio {
 	// @zasm_var AUDIOPAN
 	internal int PanStyle;
 
+	// @versionadded 2.55.2
 	// @zasm_var GETMIDI
 	internal const int MIDI;
 	
@@ -15870,9 +15871,10 @@ class Audio {
 
 	// Resume [sfx] from where it was paused.
 	//
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
-	//   POP D2
-	//   CONTINUESFX D2
+	//   POP D0
+	//   CONTINUESFX D0
 	internal void ContinueSound(int sfx);
 
 	// Adjusts a multiplier for the volume of all MIDI, DIGI, and Enhanced
@@ -16005,7 +16007,7 @@ class Audio {
 	//   SETENHMUSICLOOP D2 D3
 	internal void SetMusicLoop(int start, int end);
 
-	// Plays the quest SFX [sfx] but with different properties.
+	// Plays the quest SFX [id] but with different properties.
 	//
 	// @zasm
 	//   PLAYSOUNDEX
@@ -16110,7 +16112,7 @@ class bitmap {
 	// Opaque fills with color 0 write color 0 to the bitmap, so a filled `Arc`
 	// can be used to carve transparent pie-slice regions out of a bitmap.
 	//
-	// @versionchanged 3.0 Filled pie slices used to draw garbage (often filling
+	// @versionchanged 2.55.16 Filled pie slices used to draw garbage (often filling
 	// everything but the slice) for wrap-around angle spans, slices partially
 	// offscreen, or tiny radii. All angle spans now draw correctly. Opaque fills
 	// with color 0 used to draw nothing; they now write color 0.
@@ -16226,15 +16228,14 @@ class bitmap {
 	// If [render_source] != `NULL`, then it will use that bitmap as the texture.
 	// Otherwise, if `NULL`, it defaults to using a tile.
 	//
-	// For [polygon_render_mode], use [PolygonRenderMode] to render the
-	// bitmap as a texture.
-	//
 	// For bitmap textures, specify the exact height and width of the texture as
 	// args [w] and [h].
 	//
 	// If not rendering a bitmap as a texture, the 'h' and 'w' args must be a
 	// power of 2.
 	//
+	// @versionchanged 2.55.20 [render_source] works again (2.55.10 to 2.55.19 ignored it).
+	// @param [PolygonRenderMode] polygon_render_mode
 	// @zasm
 	//   BMPQUADR
 	//   POPARGS D5 0.0017
@@ -16243,6 +16244,11 @@ class bitmap {
 					   int tile, int polygon_render_mode,
 					   bitmap render_source = < bitmap > 0);
 
+	// Identical to [Screen->Triangle], but it draws to a target bitmap, and you can
+	// specify a bitmap as your texture.
+	//
+	// @versionchanged 2.55.20 [render_source] works again (2.55.10 to 2.55.19 ignored it).
+	// @param [PolygonRenderMode] render_mode
 	// @zasm
 	//   BMPTRIANGLER
 	//   POPARGS D5 0.0015
@@ -16250,8 +16256,8 @@ class bitmap {
 						   int y3, int w, int h, int cset, int flip,
 						   int texture, int render_mode, bitmap render_source);
 
-	// Identical to [Screen->Quad], but it draws to a target bitmap, and you can
-	// specify a bitmap as your texture.
+	// Identical to [Screen->Quad3D], but it draws to a target bitmap, and you
+	// can specify a bitmap as your texture.
 	//
 	// Pass the bitmap pointer that you want to use to [render_source].
 	//
@@ -16272,6 +16278,8 @@ class bitmap {
 	// If the pointer supplied to [render_source] is invalid (contains no data),
 	// then this function will default to using a tile.
 	//
+	// @versionchanged 2.55.20 [render_source] works again (2.55.10 to 2.55.19 ignored it).
+	// @param [PolygonRenderMode] polytype
 	// @zasm
 	//   BMPQUAD3DR
 	//   POPARGS D5 0.0010
@@ -16279,6 +16287,12 @@ class bitmap {
 						 int flip, int texture, int polytype,
 						 bitmap render_source);
 
+	// Identical to [Screen->Triangle3D], but it draws to a target bitmap, and you can
+	// specify a bitmap as your texture.
+	//
+	// @versionchanged 2.55.20 No longer ignores the third vertex's z, or draws 56 pixels too low on
+	// bitmaps created by a script. [render_source] works again (2.55.10 to 2.55.19 ignored it).
+	// @param [PolygonRenderMode] polytype
 	// @zasm
 	//   BMPTRIANGLE3DR
 	//   POPARGS D5 0.0010
@@ -16522,6 +16536,7 @@ class bitmap {
 	// that was previously on the pointer.
 	//
 	// @reassign_ptr
+	// @versionchanged 2.55.18 The bitmap now starts out cleared (it used to hold random pixels).
 	// @zasm
 	//   REGENERATEBITMAP
 	//   POPARGS D5 0.0004
@@ -16747,22 +16762,20 @@ class bottledata {
 	// The refill counters of this bottle type.
 	//
 	// @length 3
-	// @index [enum CounterIndex]
+	// @value [enum CounterIndex]
 	// @zasm_var BOTTLECOUNTER
 	internal int Counter[];
 
-	// The amount to refill each counter (0-65535)
+	// The amount to refill each counter in [Counter] (0-65535)
 	//
 	// @length 3
-	// @index [enum CounterIndex]
 	// @zasm_var BOTTLEAMOUNT
 	internal int Amount[];
 
-	// Whether the given counter refill is a percentage of max, instead of a
-	// direct value.
+	// Whether the given counter refill (see [Counter]) is a percentage of
+	// max, instead of a direct value.
 	//
 	// @length 3
-	// @index [enum CounterIndex]
 	// @zasm_var BOTTLEPERCENT
 	internal bool IsPercent[];
 
@@ -16780,7 +16793,7 @@ class bottledata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFBOTTLETYPE
@@ -16831,7 +16844,7 @@ class bottleshopdata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFBOTTLESHOP
@@ -17017,6 +17030,9 @@ class combodata {
 
 	// The CSet2 offset for this combo.
 	//
+	// @versionchanged 2.55.20 Writing this now sets the given offset (it used to set 7 for any
+	// positive value, and -8 with all four corners turned on for any negative one). Negative
+	// offsets now read back correctly (-1 used to read as -7).
 	// @zasm_var COMBODCSET
 	internal int CSet2;
 
@@ -17029,8 +17045,8 @@ class combodata {
 	internal int CSet2FlashDuration;
 
 	// Bitwise access to the 4 corners of the cset2 square.
-	// TODO: Untested!
 	//
+	// @versionchanged 2.55.20 Writing this now sets the right corners.
 	// @zasm_var COMBODCSET2FLAGS
 	internal int CSet2Flags;
 
@@ -17055,7 +17071,6 @@ class combodata {
 	// The inherent flag of the combo.
 	//
 	// @value [enum ComboFlag]
-
 	// @zasm_var COMBODFLAG
 	internal int Flag;
 
@@ -17678,7 +17693,7 @@ enum ComboTriggerFlag
 	TRIGFLAG_EW_FLAME, //Weapons->EWeapons->Flame - Triggered by Flame EWeapons
 	TRIGFLAG_EW_WIND, //Weapons->EWeapons->Wind - Triggered by Wind EWeapons
 	TRIGFLAG_EW_FLAME2, //Weapons->EWeapons->Flame 2 - Triggered by Flame 2 EWeapons
-	TRIGFLAG_SPECIAL_ITEM, //States/Spawning->Spawns Special Item - The spawned item will be the special item
+	TRIGFLAG_SPECIAL_ITEM, //States/Spawning->Spawns Special Item - The spawned item will be the special item @versionadded 2.55.2
 	TRIGFLAG_EXST_ITEM, //States/Spawning->Trigger ExState after item pickup - Trigger ExState after picking up the spawned item
 	TRIGFLAG_EXST_ENEMY, //States/Spawning->Trigger ExState after enemy kill - Trigger ExState after killing the spawned enemy
 	TRIGFLAG_AUTOGRAB_ITEM, //States/Spawning->Spawned Item auto-collects - Spawned item auto-collects
@@ -17745,7 +17760,7 @@ enum ComboTriggerFlag
 	//
 	// @versionadded 3.0
 	TRIGFLAG_TINT_CLEAR,
-	TRIGFLAG_ONLY_GROUNDED_WEAPONS, //Weapons->Other->'Only Grounded Weapons' - weapons with Z > 0 won't trigger the combo
+	TRIGFLAG_ONLY_GROUNDED_WEAPONS, //Weapons->Other->'Only Grounded Weapons' - weapons with Z > 0 won't trigger the combo @versionadded 2.55.8
 	// Counter/Items->'Apply Discount' - Wealth Medal items discount the counter cost
 	//
 	// @versionadded 3.0
@@ -17754,11 +17769,11 @@ enum ComboTriggerFlag
 	//
 	// @versionadded 3.0
 	TRIGFLAG_SCREEN_LOAD,
-	// Unsets the [ExState] when triggered.
+	// Unsets the [combotrigger::ExState] when triggered.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_UNSET_EXSTATE,
-	// Unsets the [ExDoorDir] when triggered.
+	// Unsets the [combotrigger::ExDoorDir] when triggered.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_UNSET_EXDOOR,
@@ -17770,7 +17785,7 @@ enum ComboTriggerFlag
 	//
 	// @versionadded 3.0
 	TRIGFLAG_REQ_HERO_NOT_STANDING,
-	// Inverts the condition of [ReqPlayerZ]
+	// Inverts the condition of [combotrigger::ReqHeroZ]
 	//
 	// @versionadded 3.0
 	TRIGFLAG_INVERT_HERO_Z,
@@ -17778,11 +17793,11 @@ enum ComboTriggerFlag
 	//
 	// @versionadded 3.0
 	TRIGFLAG_COUNTER_GRADUAL,
-	// Makes [combotrigger->CounterAmount] a percentage instead of an amount.
+	// Makes [combotrigger::CounterAmount] a percentage instead of an amount.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_COUNTER_PERCENT,
-	// Makes [combotrigger->Copycat] not trigger this combo; it will only be used as an effect when another cause triggers this combo.
+	// Makes [combotrigger::Copycat] not trigger this combo; it will only be used as an effect when another cause triggers this combo.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_NO_COPYCAT_CAUSE,
@@ -17794,23 +17809,23 @@ enum ComboTriggerFlag
 	//
 	// @versionadded 3.0
 	TRIGFLAG_HERO_LAND_ANYWHERE,
-	// When triggered, sets [Hero->X] to [combotrigger->DestHeroX].
+	// When triggered, sets [Hero->X] to [combotrigger::DestHeroX].
 	//
 	// @versionadded 3.0
 	TRIGFLAG_SET_HERO_X_ABSOLUTE,
-	// When triggered, sets [Hero->X] to [combotrigger->DestHeroX] plus this combo's X position.
+	// When triggered, sets [Hero->X] to [combotrigger::DestHeroX] plus this combo's X position.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_SET_HERO_X_RELATIVE_CMB,
-	// When triggered, sets [Hero->X] to [combotrigger->DestHeroY].
+	// When triggered, sets [Hero->X] to [combotrigger::DestHeroY].
 	//
 	// @versionadded 3.0
 	TRIGFLAG_SET_HERO_Y_ABSOLUTE,
-	// When triggered, sets [Hero->X] to [combotrigger->DestHeroY] plus this combo's Y position.
+	// When triggered, sets [Hero->X] to [combotrigger::DestHeroY] plus this combo's Y position.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_SET_HERO_Y_RELATIVE_CMB,
-	// When triggered, sets [Hero->X] to [combotrigger->DestHeroZ].
+	// When triggered, sets [Hero->X] to [combotrigger::DestHeroZ].
 	//
 	// @versionadded 3.0
 	TRIGFLAG_SET_HERO_Z_ABSOLUTE,
@@ -17818,43 +17833,43 @@ enum ComboTriggerFlag
 	//
 	// @versionadded 3.0
 	TRIGFLAG_CTYPE_CAUSES,
-	// Requires that [Hero->Jump] is >= [combotrigger->ReqHeroJump] to trigger.
+	// Requires that [Hero->Jump] is >= [combotrigger::ReqHeroJump] to trigger.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_HERO_JUMP_GE,
-	// Requires that [Hero->Jump] is <= [combotrigger->ReqHeroJump] to trigger.
+	// Requires that [Hero->Jump] is <= [combotrigger::ReqHeroJump] to trigger.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_HERO_JUMP_LE,
-	// Requires that [Hero->X] is >= [combotrigger->ReqHeroX] to trigger.
+	// Requires that [Hero->X] is >= [combotrigger::ReqHeroX] to trigger.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_HERO_X_GE,
-	// Requires that [Hero->X] is <= [combotrigger->ReqHeroX] to trigger.
+	// Requires that [Hero->X] is <= [combotrigger::ReqHeroX] to trigger.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_HERO_X_LE,
-	// [TRIGFLAG_HERO_X_GE] / [TRIGFLAG_HERO_X_LE] use '[combotrigger->ReqHeroX]' relative to the combo's position. For FFCs, uses a position based on the center of the hitbox.
+	// [TRIGFLAG_HERO_X_GE] / [TRIGFLAG_HERO_X_LE] use '[combotrigger::ReqHeroX]' relative to the combo's position. For FFCs, uses a position based on the center of the hitbox.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_HERO_X_RELATIVE,
-	// Requires that [Hero->Y] is >= [combotrigger->ReqHeroY] to trigger.
+	// Requires that [Hero->Y] is >= [combotrigger::ReqHeroY] to trigger.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_HERO_Y_GE,
-	// Requires that [Hero->Y] is <= [combotrigger->ReqHeroY] to trigger.
+	// Requires that [Hero->Y] is <= [combotrigger::ReqHeroY] to trigger.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_HERO_Y_LE,
-	// [TRIGFLAG_HERO_Y_GE] / [TRIGFLAG_HERO_Y_LE] use '[combotrigger->ReqHeroY]' relative to the combo's position. For FFCs, uses a position based on the center of the hitbox.
+	// [TRIGFLAG_HERO_Y_GE] / [TRIGFLAG_HERO_Y_LE] use '[combotrigger::ReqHeroY]' relative to the combo's position. For FFCs, uses a position based on the center of the hitbox.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_HERO_Y_RELATIVE,
-	// When triggered, sets [Hero->IceVx] to [combotrigger->ForceIceVx].
+	// When triggered, sets [Hero->IceVx] to [combotrigger::ForceIceVx].
 	//
 	// @versionadded 3.0
 	TRIGFLAG_HERO_FORCE_VX,
-	// When triggered, sets [Hero->IceVy] to [combotrigger->ForceIceVy].
+	// When triggered, sets [Hero->IceVy] to [combotrigger::ForceIceVy].
 	//
 	// @versionadded 3.0
 	TRIGFLAG_HERO_FORCE_VY,
@@ -17866,7 +17881,7 @@ enum ComboTriggerFlag
 	//
 	// @versionadded 3.0
 	TRIGFLAG_CANCEL_TRIGGER,
-	// When triggered, sets [Screen->GravityStrength] and [Screen->TerminalVelocity] to [combotrigger->GravityStrength] and [combotrigger->TerminalVelocity] respectively.
+	// When triggered, sets [Screen->GravityStrength] and [Screen->TerminalVelocity] to [combotrigger::GravityStrength] and [combotrigger::TerminalVelocity] respectively.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_SET_GRAVITY,
@@ -17883,34 +17898,34 @@ enum ComboTriggerFlag
 	// @versionadded 3.0
 	TRIGFLAG_BLOCK_TRIGGER_ANY_LAYER,
 	// If true, the trigger will only trigger if some part of the combo is
-	// inside the [combotrigger->ViewportRange] from the edge of the viewport.
+	// inside the [combotrigger::ViewportRange] from the edge of the viewport.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_VIEWPORT_REQ_ONSCREEN,
 	// If true, the trigger will only trigger if all of the combo is
-	// outside the [combotrigger->ViewportRange] from the edge of the viewport.
+	// outside the [combotrigger::ViewportRange] from the edge of the viewport.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_VIEWPORT_REQ_OFFSCREEN,
-	// If true, the [combotrigger->SFX] will loop until stopped.
+	// If true, the [combotrigger::SFX] will loop until stopped.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_SFX_LOOP,
-	// If true, the [combotrigger->SFX] will not be restarted if it was already playing.
-	// This allows changing the [combotrigger->SFXFrequency], [combotrigger->SFXPan], etc
+	// If true, the [combotrigger::SFX] will not be restarted if it was already playing.
+	// This allows changing the [combotrigger::SFXFrequency], [combotrigger::SFXPan], etc
 	// of an already-playing SFX.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_SFX_NO_RESTART,
-	// If true, the [combotrigger->SFX] will be stopped instead of being played.
+	// If true, the [combotrigger::SFX] will be stopped instead of being played.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_SFX_KILL,
-	// If true, the [combotrigger->ComboChange] will be an exact combo ID to change to, instead of a relative value.
+	// If true, the [combotrigger::ComboChange] will be an exact combo ID to change to, instead of a relative value.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_CMB_CHANGE_ABSOLUTE,
-	// If true, the [combotrigger->CSetChange] will be an exact combo ID to change to, instead of a relative value.
+	// If true, the [combotrigger::CSetChange] will be an exact combo ID to change to, instead of a relative value.
 	//
 	// @versionadded 3.0
 	TRIGFLAG_CSET_CHANGE_ABSOLUTE,
@@ -18178,7 +18193,7 @@ class combotrigger {
 	// @zasm_var CMBTRIGEXDOORDIR
 	internal int ExDoorDir;
 
-	// If [TrigExDoorDir] is > -1, the index of that direction of ExDoor that
+	// If [ExDoorDir] is > -1, the index of that direction of ExDoor that
 	// the combo is linked to.
 	//
 	// @zasm_var CMBTRIGEXDOORIND
@@ -18544,6 +18559,7 @@ class combotrigger {
 	// If any index is true, the [Hero->Dir] must match a true index for the combo to trigger.
 	//
 	// @index [enum Direction]
+	// @length 4
 	// @zasm_var CMBTRIGGERREQPLAYERDIR
 	internal bool ReqHeroDir[];
 	
@@ -18988,15 +19004,15 @@ enum ComboType
 	CT_GLASS              = 171,
 	CT_LIGHT_TARGET       = 172,
 	CT_SWITCHHOOK_BLOCK   = 173,
-	CT_BUTTON_PROMPT      = 174,
+	CT_BUTTON_PROMPT      = 174, // @versionadded 2.55.19
 	CT_CUSTOM_BLOCKER     = 175,
 	CT_SHOOTER            = 176,
-	CT_SLOPE              = 177,
-	CT_CUTSCENE_TRIGGER   = 178,
-	CT_PUSH_GENERIC       = 179,
-	CT_ICY                = 180,
-	CT_MIRROR_CUSTOM      = 181,
-	CT_CRUMBLE            = 182,
+	CT_SLOPE              = 177, // @versionadded 2.55.19
+	CT_CUTSCENE_TRIGGER   = 178, // @versionadded 2.55.19
+	CT_PUSH_GENERIC       = 179, // @versionadded 2.55.19
+	CT_ICY                = 180, // @versionadded 2.55.19
+	CT_MIRROR_CUSTOM      = 181, // @versionadded 2.55.19
+	CT_CRUMBLE            = 182, // @versionadded 2.55.19
 	// @versionadded 3.0
 	CT_CUTSCENE_EFFECT    = 183,
 	CT_MAX                = 184
@@ -19719,7 +19735,7 @@ class directory {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D3
 	//   POP D2
@@ -20147,7 +20163,7 @@ class dmapdata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFDMAPDATA
@@ -20166,7 +20182,7 @@ class dmapdata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFDMAPDATA
@@ -20185,7 +20201,7 @@ class dmapdata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFDMAPDATA
@@ -20206,7 +20222,7 @@ class dmapdata {
 	// If the buffer is too small, it is resized to fit.
 	//
 	// @deprecated Use [Music] / [musicdata::GetPath()] instead!
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFDMAPDATA
@@ -20382,6 +20398,8 @@ class eweapon {
 
 	// the weapon's total visual Y-offset.
 	//
+	// @versionchanged 2.55.20 Now returns the right value (it used to return the Y offset divided
+	// by 10000, plus the switch hook offset).
 	// @zasm_var EWPNTOTALDYOFFS
 	internal const int TotalDYOffset;
 
@@ -20480,6 +20498,8 @@ class eweapon {
 	// Angular if it isn't already, and will adjust the weapon's Angle and Step
 	// speed.
 	//
+	// @versionchanged 2.55.20 Setting this no longer rounds the weapon's speed down to a whole
+	// number of pixels per frame.
 	// @zasm_var EWPNVX
 	internal int Vx;
 
@@ -20487,6 +20507,8 @@ class eweapon {
 	// Angular if it isn't already, and will adjust the weapon's Angle and Step
 	// speed.
 	//
+	// @versionchanged 2.55.20 Setting this no longer rounds the weapon's speed down to a whole
+	// number of pixels per frame.
 	// @zasm_var EWPNVY
 	internal int Vy;
 
@@ -20599,6 +20621,7 @@ class eweapon {
 
 	// Creates an explosion particle effect in mode 0, 1, or 2 of the sprite.
 	//
+	// @versionchanged 2.55.10 Did not work before this version.
 	// @zasm
 	//   POP D2
 	//   POP REFEWPN
@@ -20625,16 +20648,19 @@ class eweapon {
 	// If the weapon is not Angular, makes it Angular, and sets its Angle based
 	// on its Dir.
 	//
+	// @versionchanged 2.55.20 Now changes the weapon it is called on (it used to change whichever
+	// weapon the script had used most recently). Recompile scripts to get the fix.
 	// @zasm
-	//   POP D2
+	//   POP REFEWPN
 	//   EWPNMAKEANGULAR D2
 	internal void MakeAngular();
 
 	// If the weapon is Angular, makes it not Angular, and set its Dir based
 	// on its Angle
 	//
+	// @versionchanged 2.55.20 Did not work before this version.
 	// @zasm
-	//   POP D2
+	//   POP REFLWPN
 	//   EWPNMAKEDIRECTIONAL D2
 	internal void MakeDirectional();
 
@@ -20815,9 +20841,15 @@ class ffc {
 	// @zasm_var FFINITDD
 	internal untyped InitD[];
 
+	// The X position of the changer FFC that last changed this FFC (-1000 if none).
+	//
+	// @versionchanged 2.55.14 Could not be read before this version.
 	// @zasm_var FFCLASTCHANGERX
 	internal int LastChangerX;
 
+	// The Y position of the changer FFC that last changed this FFC (-1000 if none).
+	//
+	// @versionchanged 2.55.14 Could not be read before this version.
 	// @zasm_var FFCLASTCHANGERY
 	internal int LastChangerY;
 	
@@ -20989,7 +21021,7 @@ class file {
 	// If [count] is given and the buffer has no room for it (starting at [pos]),
 	// the buffer is resized to fit. If [count] is -1, reads as much as fits in the buffer.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit an explicit [count] (it used to be truncated).
+	// @versionchanged 2.55.17 The buffer is now resized to fit an explicit [count] (it used to be truncated). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D0
 	//   POP D3
@@ -21003,7 +21035,7 @@ class file {
 	// If [count] is given and the buffer has no room for it (starting at [pos]),
 	// the buffer is resized to fit. If [count] is -1, reads as much as fits in the buffer.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit an explicit [count] (it used to be truncated).
+	// @versionchanged 2.55.17 The buffer is now resized to fit an explicit [count] (it used to be truncated). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D0
 	//   POP D3
@@ -21102,7 +21134,7 @@ class file {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFFILE
@@ -21132,7 +21164,7 @@ class file {
 	// If [count] is given and the buffer has no room for it (starting at [pos]),
 	// the buffer is resized to fit. If [count] is -1, reads as much as fits in the buffer.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit an explicit [count] (it used to be truncated).
+	// @versionchanged 2.55.17 The buffer is now resized to fit an explicit [count] (it used to be truncated). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D0
 	//   POP D3
@@ -21239,31 +21271,70 @@ enum ScrollingIndex
 	// The offset for the old screen, relative to the current viewport.
 	SCROLL_OX, SCROLL_OY,
 	// The offset for the new region's origin screen, relative to the current viewport. 
-	SCROLL_NRX, SCROLL_NRY,
+	//
+	// @versionadded 2.55.9
+	SCROLL_NRX,
+	SCROLL_NRY, // @versionadded 2.55.9
 	// The offset for the old region's origin screen, relative to the current viewport. 
-	SCROLL_ORX, SCROLL_ORY,
+	//
+	// @versionadded 2.55.9
+	SCROLL_ORX,
+	SCROLL_ORY, // @versionadded 2.55.9
 	// The delta between the new and old regions.
-	SCROLL_NEW_REGION_DELTA_X, SCROLL_NEW_REGION_DELTA_Y,
+	//
+	// @versionadded 2.55.9
+	SCROLL_NEW_REGION_DELTA_X,
+	SCROLL_NEW_REGION_DELTA_Y, // @versionadded 2.55.9
 	// The top-left coordinate of the destination screen, in the new region coordinate system.
-	SCROLL_NEW_SCREEN_X, SCROLL_NEW_SCREEN_Y,
+	//
+	// @versionadded 2.55.9
+	SCROLL_NEW_SCREEN_X,
+	SCROLL_NEW_SCREEN_Y, // @versionadded 2.55.9
 	// The top-left coordinate of the old screen, in the old region coordinate system.
-	SCROLL_OLD_SCREEN_X, SCROLL_OLD_SCREEN_Y,
+	//
+	// @versionadded 2.55.9
+	SCROLL_OLD_SCREEN_X,
+	SCROLL_OLD_SCREEN_Y, // @versionadded 2.55.9
 	// The final hero position, in the new region.
-	SCROLL_NEW_HERO_X, SCROLL_NEW_HERO_Y,
+	//
+	// @versionadded 2.55.9
+	SCROLL_NEW_HERO_X,
+	SCROLL_NEW_HERO_Y, // @versionadded 2.55.9
 	// The initial hero position at the start of scrolling, in the old region coordinate system.
-	SCROLL_OLD_HERO_X, SCROLL_OLD_HERO_Y,
+	//
+	// @versionadded 2.55.9
+	SCROLL_OLD_HERO_X,
+	SCROLL_OLD_HERO_Y, // @versionadded 2.55.9
 	// The number of screens in the new region (width and height).
-	SCROLL_NEW_REGION_SCREEN_WIDTH, SCROLL_NEW_REGION_SCREEN_HEIGHT,
+	//
+	// @versionadded 2.55.9
+	SCROLL_NEW_REGION_SCREEN_WIDTH,
+	SCROLL_NEW_REGION_SCREEN_HEIGHT, // @versionadded 2.55.9
 	// The number of screens in the old region (width and height).
-	SCROLL_OLD_REGION_SCREEN_WIDTH, SCROLL_OLD_REGION_SCREEN_HEIGHT,
+	//
+	// @versionadded 2.55.9
+	SCROLL_OLD_REGION_SCREEN_WIDTH,
+	SCROLL_OLD_REGION_SCREEN_HEIGHT, // @versionadded 2.55.9
 	// The final viewport size.
-	SCROLL_NEW_VIEWPORT_WIDTH, SCROLL_NEW_VIEWPORT_HEIGHT,
+	//
+	// @versionadded 2.55.9
+	SCROLL_NEW_VIEWPORT_WIDTH,
+	SCROLL_NEW_VIEWPORT_HEIGHT, // @versionadded 2.55.9
 	// The initial viewport size.
-	SCROLL_OLD_VIEWPORT_WIDTH, SCROLL_OLD_VIEWPORT_HEIGHT,
+	//
+	// @versionadded 2.55.9
+	SCROLL_OLD_VIEWPORT_WIDTH,
+	SCROLL_OLD_VIEWPORT_HEIGHT, // @versionadded 2.55.9
 	// The final viewport position, in the new region coorindate system.
-	SCROLL_NEW_VIEWPORT_X, SCROLL_NEW_VIEWPORT_Y,
+	//
+	// @versionadded 2.55.9
+	SCROLL_NEW_VIEWPORT_X,
+	SCROLL_NEW_VIEWPORT_Y, // @versionadded 2.55.9
 	// The initial viewport position, in the old region coorindate system.
-	SCROLL_OLD_VIEWPORT_X, SCROLL_OLD_VIEWPORT_Y
+	//
+	// @versionadded 2.55.9
+	SCROLL_OLD_VIEWPORT_X,
+	SCROLL_OLD_VIEWPORT_Y // @versionadded 2.55.9
 };
 
 // Used with [Game->MiscSprites].
@@ -21314,7 +21385,7 @@ enum GenericIndex
 	GEN_MP_PER_BLOCK       = 8, //How much MP makes a 'block'
 	GEN_HERO_DMG_MULT      = 9, //Damage multiplier for damage by Link
 	GEN_ENEM_DMG_MULT      = 10, //Damage multiplier for damage by enemies
-	GEN_DITHER_TYPE        = 11, //Type of dithering used with dark rooms ([ditherType] (`DITH_`) constants)
+	GEN_DITHER_TYPE        = 11, //Type of dithering used with dark rooms ([enum DitherType] constants)
 	GEN_DITHER_ARG         = 12, //Dithering argument used with dark rooms
 	GEN_DITHER_PERCENT     = 13, //Percent of light circles taken up by dithering
 	GEN_DEFAULT_LIGHT_RAD  = 14, //Default light radius initialized to enemies
@@ -21779,12 +21850,14 @@ class Game {
 	// `(Game->LevelStates[Game->CurLevel] & (1Lb << (5)))` will get the switch
 	// state indexed `5`.
 	//
+	// @versionadded 2.55.8
 	// @zasm_var GAMELSWITCH
 	internal long LevelStates[];
 
 	// The 256 global switch timers.
 	// -1 = on, 0 = off, > 0 = on for that many frames
 	//
+	// @versionadded 2.55.8
 	// @zasm_var GAMEGSWITCH
 	internal int GlobalStates[];
 
@@ -21798,7 +21871,7 @@ class Game {
 	// True if the game is running in `Standalone` mode.
 	//
 	// @zasm_var GAMESTANDALONE
-	internal bool Standalone;
+	internal const bool Standalone;
 
 	// True if running in test mode ('Quest->Test' from the editor).
 	//
@@ -22261,7 +22334,7 @@ class Game {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   GETSAVENAME D2
@@ -22469,6 +22542,7 @@ class Game {
 	// 
 	// If the given screen is not valid, then the return value of this function is falsy.
 	//
+	// @versionadded 2.55.8
 	// @zasm
 	//   POP D3
 	//   POP D2
@@ -22479,6 +22553,8 @@ class Game {
 	//
 	// To convert an `x, y` pixel coordinate to a combo pos with [ComboAt].
 	//
+	// @versionadded 2.55.8
+	// @versionchanged 2.55.17 Did not work before this version.
 	// @zasm
 	//   POP D3
 	//   POP D2
@@ -22504,6 +22580,7 @@ class Game {
 	// If the given screen is not valid, or the player is not currently scrolling, then
 	// the return value of this function is falsy.
 	//
+	// @versionadded 2.55.8
 	// @zasm
 	//   POP D3
 	//   POP D2
@@ -22529,7 +22606,7 @@ class Game {
 	//   SETR D2 REFSHOPDATA
 	internal shopdata LoadShopData(int shop);
 
-	// Loads a Shop Editor table ref for an info shop with an ID of [id] to a
+	// Loads a Shop Editor table ref for an info shop with an ID of [shop] to a
 	// 'shopdata' typed pointer.
 	//
 	// @zasm
@@ -22555,6 +22632,23 @@ class Game {
 	//   LOADMESSAGEDATAR D2
 	//   SETR D2 REFMSGDATA
 	internal messagedata LoadMessageData(int id);
+
+	// Adds a new message string to the quest, and returns it. It gets the next ID after
+	// the highest one ([NumMessages]), which is its [messagedata::ID].
+	//
+	// It has the same properties as a new string in the editor, and no text. To make it
+	// look like an existing string, use [messagedata::CopyStyle].
+	//
+	// Like other changes scripts make to quest data, the new string is not saved: it
+	// lasts until the quest is next loaded.
+	//
+	// Returns NULL if the quest can't hold more strings.
+	//
+	// @versionadded 2.55.20
+	// @zasm
+	//   GAME_CREATE_MESSAGE
+	//   SETR D2 REFMSGDATA
+	internal messagedata CreateMessage();
 
 	// Loads a dmapdata ref for dmap ID [dmap] to a [dmapdata] typed pointer.
 	//
@@ -22684,6 +22778,8 @@ class Game {
 	// [NumSavedPortals], OR [saved_portal_id] == -1 to access the Magic
 	// Mirror's portal.
 	//
+	// @versionchanged 2.55.20 Did not work before this version, including -1 for the Magic Mirror's
+	// portal. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   LOADSAVPORTAL D2
@@ -22749,16 +22845,25 @@ class Game {
 	//   LOADSUBDATARV D2 3
 	internal subscreendata LoadMSubData(int id);
 
+	// Swaps two of the quest's active subscreens, so each takes the other's index.
+	//
+	// @versionchanged 2.55.20 Did not work before this version.
 	// @zasm
 	//   SWAPSUBSCREENV 0
 	//   POPARGS D5 0.0002
 	internal int SwapActiveSubscreens(int sub_id_1, int sub_id_2);
 
+	// Swaps two of the quest's passive subscreens, so each takes the other's index.
+	//
+	// @versionchanged 2.55.20 Did not work before this version.
 	// @zasm
 	//   SWAPSUBSCREENV 1
 	//   POPARGS D5 0.0002
 	internal int SwapPassiveSubscreens(int sub_id_1, int sub_id_2);
 
+	// Swaps two of the quest's overlay subscreens, so each takes the other's index.
+	//
+	// @versionchanged 2.55.20 Did not work before this version.
 	// @zasm
 	//   SWAPSUBSCREENV 2
 	//   POPARGS D5 0.0002
@@ -22767,7 +22872,7 @@ class Game {
 	// Loads the raw data of ZQ Message [string] into the buffer.
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP D3
@@ -23033,7 +23138,7 @@ class Game {
 	internal int GetSubscreenScript(char32[] name);
 
 	// @deprecated Use [dmapdata::GetMusic] instead!
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP D3
@@ -23053,7 +23158,7 @@ class Game {
 	internal void SetDMapEnhancedMusic(int dmap, char32[] filename, int track);
 
 	// @deprecated Use [dmapdata::GetName] instead!
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP D3
@@ -23068,7 +23173,7 @@ class Game {
 	internal void SetDMapName(int DMap, char32[] buffer);
 
 	// @deprecated Use [dmapdata::GetTitle] instead!
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP D3
@@ -23083,7 +23188,7 @@ class Game {
 	internal void SetDMapTitle(int DMap, char32[] buffer);
 
 	// @deprecated Use [dmapdata::GetIntro] instead!
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP D3
@@ -23186,7 +23291,7 @@ enum RealTimeClockCategory
 	RTC_LAST                       = 9,
 };
 
-// Bitflags for [SaveSRAM] and [LoadSRAM].
+// Bitflags for the removed `SaveSRAM` and `LoadSRAM` functions.
 @Bitflags("int")
 enum StoredMemoryBitflags
 {
@@ -23348,6 +23453,7 @@ internal void Trace(long val);
 // value.
 //
 // @deprecated_alias TraceB
+// @versionadded 2.55.16
 // @zasm
 //   POP D2
 //   TRACE2R D2
@@ -23358,6 +23464,7 @@ internal void Trace(bool val);
 //
 // To print a string without an extra newline, use [TraceS].
 //
+// @versionadded 2.55.11
 // @zasm
 //   POP D2
 //   TRACE6 D2
@@ -23613,6 +23720,19 @@ internal void OwnObject(untyped obj);
 //   ZCLASS_GLOBALIZE D2
 internal void GlobalObject(untyped obj);
 
+// Returns true if [obj] refers to a custom user object (an instance of a
+// [#zslang_classes|class]) that still exists.
+//
+// A variable whose type is a class keeps its object alive, so this is only
+// needed for objects kept in an `int` or `untyped` variable. In 2.55 it also
+// tells if an object was deleted, or freed when its owning script ended.
+//
+// @versionadded 2.55.20
+// @zasm
+//   POP D2
+//   ISVALIDOBJECT D2
+internal bool IsValidObject(untyped obj);
+
 // Overlays tile [src] over tile [dest].
 //
 // @zasm
@@ -23716,6 +23836,8 @@ internal long LongDistance(long x1, long y1, long x2, long y2, long scale);
 // Returns 1 if the first string is 'greater' than the second string.
 // Returns -1 if the first string is 'less' than the second string.
 //
+// @versionchanged 2.55.15 Now always returns -1, 0, or 1 (the exact nonzero value used to vary by
+// platform).
 // @zasm
 //   POP D1
 //   POP D0
@@ -23726,10 +23848,12 @@ internal int strcmp(char32[] str1, char32[] str2);
 // See [strcmp] for more details on comparison / return values.
 // Only the first 'num_chars' characters are compared.
 //
+// @versionchanged 2.55.20 No longer compares the strings in swapped order (1 instead of -1, and
+// vice versa), or ignores a constant [num_chars]. Recompile scripts to get the fix.
 // @zasm
-//   POP D1
-//   POP D0
+//   POP D2
 //   POP D3
+//   POP D0
 //   STRINGNCOMPARE D2
 internal int strncmp(char32[] str1, char32[] str2, int num_chars);
 
@@ -23737,6 +23861,8 @@ internal int strncmp(char32[] str1, char32[] str2, int num_chars);
 // See [strcmp] for more details on comparison / return values.
 // All alphabetical characters are considered lower-case for comparison.
 //
+// @versionchanged 2.55.19 Non-ASCII characters (such as accented letters) now compare the same on
+// every platform.
 // @zasm
 //   POP D1
 //   POP D0
@@ -23748,10 +23874,12 @@ internal int stricmp(char32[] str1, char32[] str2);
 // Only the first 'num_chars' characters are compared.
 // All alphabetical characters are considered lower-case for comparison.
 //
+// @versionchanged 2.55.20 No longer compares the strings in swapped order (1 instead of -1, and
+// vice versa), or ignores a constant [num_chars]. Recompile scripts to get the fix.
 // @zasm
-//   POP D1
-//   POP D0
+//   POP D2
 //   POP D3
+//   POP D0
 //   STRINGNICOMPARE D2
 internal int strnicmp(char32[] str1, char32[] str2, int num_chars);
 
@@ -23759,7 +23887,7 @@ internal int strnicmp(char32[] str1, char32[] str2, int num_chars);
 //
 // If [dest] is too small, it is resized to fit.
 //
-// @versionchanged 2.55.17 [dest] is now resized to fit if it is too small (it used to be truncated, with an error).
+// @versionchanged 2.55.17 [dest] is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 // @zasm
 //   POP D3
 //   POP D2
@@ -23771,7 +23899,7 @@ internal void strcpy(char32[] dest, char32[] src);
 //
 // If [dest] is too small, it is resized to fit.
 //
-// @versionchanged 2.55.17 [dest] is now resized to fit if it is too small (it used to be truncated, with an error).
+// @versionchanged 2.55.17 [dest] is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 // @zasm
 //   POP D3
 //   POP D2
@@ -23819,23 +23947,29 @@ internal int ilen(char32[] string);
 
 // Lowercases the string (modifies).
 //
+// @versionchanged 2.55.20 Now always changes the given string (it sometimes changed a different
+// one, for example when given a global array). Recompile scripts to get the fix.
 // @zasm
-//   POP D3
-//   UPPERTOLOWER D2 D3
+//   POP D2
+//   UPPERTOLOWER D2 D2
 internal void utol(char32[] string);
 
 // Uppercases the string (modifies).
 //
+// @versionchanged 2.55.20 Now always changes the given string (it sometimes changed a different
+// one, for example when given a global array). Recompile scripts to get the fix.
 // @zasm
-//   POP D3
-//   LOWERTOUPPER D2 D3
+//   POP D2
+//   LOWERTOUPPER D2 D2
 internal void ltou(char32[] string);
 
 // Swaps casing (a->A, A->a) for the string passed (modifies).
 //
+// @versionchanged 2.55.20 Now always changes the given string (it sometimes changed a different
+// one, for example when given a global array). Recompile scripts to get the fix.
 // @zasm
-//   POP D3
-//   CONVERTCASE D2 D3
+//   POP D2
+//   CONVERTCASE D2 D2
 internal void convcase(char32[] string);
 
 // Converts the value [val] to a string, and writes to [dest].
@@ -23843,7 +23977,7 @@ internal void convcase(char32[] string);
 //
 // If [dest] is too small, it is resized to fit.
 //
-// @versionchanged 2.55.17 [dest] is now resized to fit if it is too small (it used to be truncated, with an error).
+// @versionchanged 2.55.17 [dest] is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 // @zasm
 //   POP D3
 //   POP D2
@@ -23855,7 +23989,9 @@ internal int itoa(char32[] dest, int val);
 //
 // If [dest] is too small, it is resized to fit.
 //
-// @versionchanged 2.55.17 [dest] is now resized to fit if it is too small (it used to be truncated, with an error).
+// @versionchanged 2.55.17 [dest] is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
+// Also, 0 is no longer written as an empty string, no extra null character follows the digits, and
+// the return value counts the '-' of a negative number.
 // @zasm
 //   POP D3
 //   POP D2
@@ -23873,7 +24009,7 @@ internal int xtoi(char32[] str);
 //
 // If [dest] is too small, it is resized to fit.
 //
-// @versionchanged 2.55.17 [dest] is now resized to fit if it is too small (it used to be truncated, with an error).
+// @versionchanged 2.55.17 [dest] is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 // @zasm
 //   POP D1
 //   POP D0
@@ -24028,6 +24164,7 @@ internal void printf(char32[] format, ...untyped[] values);
 //
 // Returns the number of characters used.
 //
+// @versionchanged 2.55.17 The returned count is no longer divided by 10000 (0.0002 instead of 2).
 // @zasm
 //   SPRINTFVARG
 //   POPARGS D5 0.0002
@@ -24042,6 +24179,7 @@ internal void printfa(char32[] format, untyped[] args);
 
 // Same as [sprintf], but with the format parameters as an array.
 //
+// @versionchanged 2.55.17 The returned count is no longer divided by 10000 (0.0002 instead of 2).
 // @zasm
 //   SPRINTFA
 //   POPARGS D5 0.0003
@@ -24159,6 +24297,7 @@ internal int ComboAt(int x, int y);
 //
 // Coordinates outside the bounds of the current [Region] are clamped.
 //
+// @versionadded 2.55.9
 // @zasm
 //   POP D0
 //   POP D1
@@ -24223,6 +24362,8 @@ internal void GC();
 // ```
 // bool v = ReadBitflags(cd->TrigSpawnItemPickup, IP_TRIGGERSECRETS);
 // ```
+//
+// @versionadded 2.55.10
 bool ReadBitflags<T>(T bitflags, T flag)
 {
 	return bitflags & flag;
@@ -24234,6 +24375,8 @@ bool ReadBitflags<T>(T bitflags, T flag)
 // ```
 // cd->TrigSpawnItemPickup = AdjustBitflags(cd->TrigSpawnItemPickup, IP_TRIGGERSECRETS, true);
 // ```
+//
+// @versionadded 2.55.10
 T AdjustBitflags<T>(T bitflags, T flag, bool value)
 {
 	if (value)
@@ -24379,7 +24522,7 @@ class Graphics {
 	// Writes the components of [color] in the given [color_space] into [buf] (3 values, or 4 for [CSPACE_CMYK]).
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   CONVERTFROMRGB
 	//   POPARGS D5 0.0003
@@ -24399,6 +24542,7 @@ class Graphics {
 
 	// Sets the color index an an x,y coordinate of a tile.
 	//
+	// @versionchanged 2.55.20 Pixels written to a tile that started out blank now show up.
 	// @zasm
 	//   SETTILEPIXEL
 	//   POPARGS D5 0.0004
@@ -25375,11 +25519,14 @@ class hero {
 	//
 	// @param [ItemSlot] slot
 	// @param [ItemRequireBitflags] force
+	// @versionchanged 2.55.20 No longer ignores [force] when it is a constant, changes the X button
+	// when setting the Y button, or removes item 255 from the inventory when clearing a button with
+	// an [itm_id] of -1.
 	// @zasm
-	//   POP D6
+	//   POP D2
 	//   POP D1
 	//   POP D0
-	//   SETR SETITEMSLOT D6
+	//   SETR SETITEMSLOT D2
 	internal void SetItemSlot(int itm_id, int slot, int force);
 
 	// @zasm
@@ -25512,7 +25659,7 @@ class hero {
 	// @value [enum MouseButtonBitflags]
 
 	// @zasm_var INPUTMOUSEB
-	internal int InputMouseB;
+	internal const int InputMouseB;
 
 	// @deprecated_future Use [Input->Button] instead!
 	// @zasm_var INPUTAXISUP
@@ -25804,6 +25951,7 @@ class Input {
 	// For each button, the keyboard key that is bound to that button.
 	//
 	// @index [enum Button]
+	// @length 14
 	// @value [enum KeyCode]
 
 	// @zasm_var KEYBINDINGS
@@ -26279,6 +26427,7 @@ class itemdata {
 	// The counter to increase when this item is picked up.
 	//
 	// @value [enum CounterIndex]
+	// @versionchanged 2.55.13 Values above 31 are no longer capped to 31.
 	// @zasm_var IDATACOUNTER
 	internal int Counter;
 
@@ -26370,11 +26519,13 @@ class itemdata {
 
 	// The counter for the `Use Cost`/`Use Cost 2` of the item.
 	//
+	// @versionchanged 2.55.13 Values above 32 are no longer capped to 32.
 	// @zasm_var IDATACOSTCOUNTER
 	internal int CostCounter;
 
 	// The counter for the `Use Cost`/`Use Cost 2` of the item.
 	//
+	// @versionchanged 2.55.13 Values above 32 are no longer capped to 32.
 	// @zasm_var IDATACOSTCOUNTER2
 	internal int CostCounter2;
 
@@ -26800,7 +26951,8 @@ class itemdata {
 	
 	// The [itemsprite]'s default movement flags.
 	//
-	// @value [enum MoveFlag]
+	// @index [enum MoveFlag]
+	// @length 11
 	// @versionadded 3.0
 	// @zasm_var IDATAMOVEFLAGS
 	internal bool MoveFlags[];
@@ -26808,7 +26960,8 @@ class itemdata {
 	// The fired [lweapon]'s default movement flags.
 	// Does not apply to some weapon types (ex. Sword, Hammer, Wand)
 	//
-	// @value [enum MoveFlag]
+	// @index [enum MoveFlag]
+	// @length 11
 	// @deprecated use [WeaponData] / [weapondata::MoveFlags] instead!
 	// @versionadded 3.0
 	// @zasm_var IDATAWMOVEFLAGS
@@ -26818,7 +26971,7 @@ class itemdata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFITEMDATA
@@ -26829,7 +26982,7 @@ class itemdata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFITEMDATA
@@ -26850,7 +27003,7 @@ class itemdata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFITEMDATA
@@ -27258,7 +27411,7 @@ class lweapon {
 	// The default defense value for this weapon.
 	//
 	// If set greater than 0, then when this weapon collides with an npc, if
-	// that npc has its Defense[n] value set to NONE for this weapon's type, it
+	// that npc has its [npc::Defense] value set to NONE for this weapon's type, it
 	// will resolve using this Defense value (e.g. Stun).
 	//
 	// @zasm_var LWPNUSEDEFENCE
@@ -27472,18 +27625,22 @@ class lweapon {
 	// If the weapon is not Angular, makes it Angular, and sets its Angle based
 	// on its Dir.
 	//
+	// @versionchanged 2.55.20 Now changes the weapon it is called on (it used to change whichever
+	// weapon the script had used most recently). Recompile scripts to get the fix.
 	// @zasm
-	//   POP D2
+	//   POP REFLWPN
 	//   LWPNMAKEANGULAR D2
-	internal bool MakeAngular();
+	internal void MakeAngular();
 
 	// If the weapon is Angular, makes it not Angular, and sets its Dir based
 	// on its Angle.
 	//
+	// @versionchanged 2.55.20 Now changes the weapon it is called on (it used to change whichever
+	// weapon the script had used most recently). Recompile scripts to get the fix.
 	// @zasm
-	//   POP D2
+	//   POP REFLWPN
 	//   LWPNMAKEDIRECTIONAL D2
-	internal bool MakeDirectional();
+	internal void MakeDirectional();
 
 	// @soft_deprecated Exactly the same as [Type], use that instead.
 	// @value [enum LWeaponType]
@@ -28181,7 +28338,16 @@ class mapdata {
 	// @zasm_var MAPDATA_MUSIC
 	internal musicdata Music;
 
-	// The 'Screen MIDI' to play for this screen.
+	// The 'Screen MIDI' to play for this screen, in the numbering from before [musicdata]:
+	//
+	// - -4: use the dmap's music (as [MUSIC_INHERIT])
+	// - -3: no music (as [MUSIC_SILENCE])
+	// - -2, -1, 0: the built-in overworld, dungeon and level 9 MIDIs
+	// - 1 and up: the quest's own MIDIs
+	//
+	// Reads -1 when the music has enhanced music, which this numbering can't
+	// express. Setting it to a MIDI finds a [musicdata] that plays only that MIDI,
+	// or makes one.
 	//
 	// @deprecated Use [Music] / [musicdata::MIDI] instead!
 	// @zasm_var MAPDATASCREENMIDI
@@ -28194,11 +28360,17 @@ class mapdata {
 	// @zasm_var MAPDATA_FLAG
 	internal bool Flag[];
 
-	// Multiple bitflags, split into groups.
+	// The screen's flags as the engine stores them: 11 bytes of bitflags, each
+	// 0 to 255. Bit `b` of `Flags[i]` is `Flag[i * 8 + b]`, so the bits are
+	// numbered by [enum ScreenFlag].
+	//
+	// These are not split into groups by [ScreenFlagGroup] like
+	// [mapdata::SFlags] and [screendata::Flags] are. [screendata::ScreenFlags]
+	// is the same as this, for a screendata.
 	//
 	// @deprecated Use [var Flag] instead!
-	// @index [enum ScreenFlagGroup]
-	// @value Varies based on [ScreenFlagGroup]
+	// @length 11
+	// @value 0 to 255.
 	// @zasm_var MAPDATAFLAGS
 	internal int Flags[];
 
@@ -28390,7 +28562,11 @@ class mapdata {
 	// @zasm_var MAPDATAHASITEM
 	internal int HasItem;
 
+	// Multiple bitflags, split into groups.
+	//
 	// @deprecated Use [var Flag] instead!
+	// @index [enum ScreenFlagGroup]
+	// @value Varies based on [ScreenFlagGroup]
 	// @zasm_var MAPDATASCREENFLAGSD
 	internal const int SFlags[];
 
@@ -28429,6 +28605,8 @@ class mapdata {
 
 	// Returns true if the given x,y position on the screen is 'solid'.
 	//
+	// @versionchanged 2.55.18 For mapdata from [Game->LoadMapData], now checks the right map and
+	// layer screen.
 	// @zasm
 	//   POP D2
 	//   POP D1
@@ -28525,13 +28703,19 @@ enum MessageAnchor
 
 // For accessing and editing message strings (`Quests > Strings`).
 // 
-// Load with [Game->LoadMessageData].
+// Load with [Game->LoadMessageData], or add a new one with [Game->CreateMessage].
 //
 // @tutorial /tutorials/scc
 // @zasm_ref REFMSGDATA
 class messagedata {
 	// @delete
 	internal messagedata();
+
+	// The ID of this message, as used by [Game->LoadMessageData] and [Screen->Message].
+	//
+	// @versionadded 2.55.20
+	// @zasm_var MESSAGEDATA_ID
+	internal const int ID;
 
 	// The 'next' message, which will be automatically displayed when this
 	// message finishes.
@@ -28551,7 +28735,7 @@ class messagedata {
 
 	// The font to display the message in.
 	//
-	// @value [enum Font]
+	// @value [enum FontType]
 
 	// @zasm_var MESSAGEDATAFONT
 	internal int Font;
@@ -28818,7 +29002,7 @@ class messagedata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D3
 	//   POP REFMSGDATA
@@ -28832,6 +29016,16 @@ class messagedata {
 	//   POP REFMSGDATA
 	//   MESSAGEDATASETSTRINGR D3
 	internal void Set(char32[] str);
+
+	// Copies the style of [other] to this message: everything but its text, [Next] and
+	// [ListPosition] (frame, font, position, size, sounds, portrait, icons, etc.).
+	//
+	// @versionadded 2.55.20
+	// @zasm
+	//   POP D3
+	//   POP REFMSGDATA
+	//   MESSAGEDATA_COPY_STYLE D3
+	internal void CopyStyle(messagedata other);
 }
 // Load with [Audio->LoadMusicData] or [Audio->GetMusicData].
 //
@@ -28950,7 +29144,7 @@ class musicdata {
 	internal void Play();
 }
 // Special [musicdata] pointer.
-// Can be used on [combotrigger::Music] as a value indicating "don't play music".
+// Can be used on [combotrigger::PlayMusic] as a value indicating "don't play music".
 // [musicdata::ID] will read '-2'.
 // Should otherwise not be used.
 //
@@ -28958,7 +29152,7 @@ class musicdata {
 const musicdata MUSIC_TRIGGER_NONE = <musicdata>(-2L);
 // Special [musicdata] pointer.
 // Can be used on [Screen->Music] or [mapdata::Music] to use the dmap's music.
-// Can be used on [combotrigger::Music] to play the current screen's music.
+// Can be used on [combotrigger::PlayMusic] to play the current screen's music.
 // Can call [MUSIC_INHERIT->Play()] to play the current screen's music.
 // [musicdata::ID] will read '-1'.
 // Should otherwise not be used.
@@ -28966,11 +29160,11 @@ const musicdata MUSIC_TRIGGER_NONE = <musicdata>(-2L);
 // @versionadded 3.0
 const musicdata MUSIC_INHERIT = <musicdata>(-1L);
 // Special [musicdata] pointer. Uninitialized musicdata pointers are equivalent to this pointer.
-// Can be used on [Screen->Music], [mapdata::Music], [dmapdata::Music], or [combotrigger::Music] to stop all music.
+// Can be used on [Screen->Music], [mapdata::Music], [dmapdata::Music], or [combotrigger::PlayMusic] to stop all music.
 // Can call [MUSIC_SILENCE->Play()] to stop all music.
 // [musicdata::ID] will read '-1'.
-// All variables can be read from, and will return `0` ([GetPath] will give an empty string)
-// Should otherwise not be used; writing to any variables (or calling [SetPath]) is an error.
+// All variables can be read from, and will return `0` ([musicdata::GetPath] will give an empty string)
+// Should otherwise not be used; writing to any variables (or calling [musicdata::SetPath]) is an error.
 //
 // @versionadded 3.0
 const musicdata MUSIC_SILENCE = <musicdata>NULL;
@@ -29234,11 +29428,75 @@ enum BossPal
 	BPAL_FROZEN // Unused
 };
 
-// "special" walk flags.
+// The `walk_type` argument of the npc movement functions: changes what
+// blocks the npc.
+//
+// There are two sets of movement rules:
+//
+// - Scripted movement: [npc::Move], [npc::MoveAtAngle], [npc::MoveXY],
+//   [npc::CanMove] (the version taking `pxamnt`), [npc::CanMoveAtAngle],
+//   [npc::CanMoveXY] and [npc::CanPlace]. Solid objects (ex. solid ffcs)
+//   block the npc, unless noted below.
+// - Engine movement: [npc::NewDir], [npc::NewDir8], [npc::ConstantWalk],
+//   [npc::ConstantWalk8], [npc::VariableWalk], [npc::VariableWalk8],
+//   [npc::HaltingWalk], [npc::HaltingWalk8] and the array version of
+//   [npc::CanMove]. The walk functions use `walk_type` to decide which way
+//   the npc can go; the steps it then takes are not checked. Solid objects
+//   never block. If the npc has [MV_USE_SCRIPTED_MOVEMENT_ENGINE] set, each
+//   point is checked by the scripted movement rules instead.
+//
+// A value marked "Engine movement only" acts as [SPW_NONE] when a point is
+// checked by the scripted movement rules.
 enum NPCWalkType
 {
-	SPW_NONE, SPW_DOOR, SPW_CLIPRIGHT, SPW_FLOATER, SPW_TRAP, SPW_HALFSTEP, 
-	SPW_WATER, SPW_WIZZROBE, SPW_CLIPBOTTOMRIGHT
+	// Walks on the ground. Blocked by solid combos, pits, water, the screen
+	// edge, and No Enemies / No Ground Enemies combos and flags, unless the
+	// npc's [sprite::MoveFlags] say otherwise.
+	//
+	// With engine movement, walkable water only blocks if [qr_DROWN] is on,
+	// and the npc stays out of the 2 tile wide walls of a dungeon.
+	SPW_NONE,
+	// As [SPW_NONE], but in a dungeon the npc may step into the left and
+	// right walls, to walk through their doorways.
+	//
+	// Engine movement only.
+	SPW_DOOR,
+	// As [SPW_NONE], but for an npc 2 tiles wide (like a Dodongo): the npc
+	// only goes right if a 32 pixel wide npc could.
+	//
+	// Engine movement only, but this check still applies with
+	// [MV_USE_SCRIPTED_MOVEMENT_ENGINE].
+	SPW_CLIPRIGHT,
+	// Flies: ignores solid combos and solid objects. Blocked by No Fly Zone
+	// combos, combos set to block flying enemies, and the No Enemies flags.
+	// Pits and water block it unless its [sprite::MoveFlags] allow them. May
+	// go 8 pixels further up at the top of the screen. In a dungeon, stays
+	// out of the 2 tile wide walls.
+	SPW_FLOATER,
+	// Unused; the same as [SPW_NONE].
+	SPW_TRAP,
+	// As [SPW_NONE], but checks the 16x16 area at the npc's position rounded
+	// down to a multiple of 8 pixels, instead of the whole tile it is in. For
+	// npcs that move in half-tile steps.
+	//
+	// Engine movement only.
+	SPW_HALFSTEP,
+	// Checks the solidity of the bottom half of each tile, plus pits, the
+	// screen edge and dungeon walls. The No Enemies flags do not block, and
+	// neither do solid water combos unless [qr_NO_SOLID_SWIM] is on. The
+	// engine uses this for Traps.
+	//
+	// Engine movement only.
+	SPW_WATER,
+	// As [SPW_FLOATER], but not blocked by No Fly Zone combos, combos set to
+	// block flying enemies, or the No Enemies flags. With engine movement,
+	// water does not block it either, and it stays out of the 2 tile wide
+	// border on every screen, not just in dungeons.
+	SPW_WIZZROBE,
+	// As [SPW_NONE], but unless moving straight up or left, the npc is
+	// blocked by the bottom 48 pixels and the right 48 pixels of the screen.
+	// For npcs 2 tiles big. [npc::CanPlace] always checks this.
+	SPW_CLIPBOTTOMRIGHT
 };
 
 enum NPCMoveStatus
@@ -29378,7 +29636,7 @@ class npc {
 	// @deprecated Use [Flags] instead.
 	// @value [enum NPCMiscBitflags]
 	// @zasm_var NPCMFLAGS
-	internal int MiscFlags;
+	internal const int MiscFlags;
 	
 	// The flags of the enemy.
 	// @index [enum NPCFlags]
@@ -29498,6 +29756,7 @@ class npc {
 	// The shield status of the npc.
 	//
 	// @index [enum NPCShieldIndex]
+	// @versionchanged 2.55.17 Writing this now has an effect. Before 2.55.13, only index 0 worked.
 	// @zasm_var NPCSHIELD
 	internal bool Shield[];
 
@@ -29603,7 +29862,7 @@ class npc {
 	// @zasm_var NPCPARENTUID
 	internal npc Parent;
 
-	// @deprecated - use [Parent] or [Parent->UID] instead.
+	// @deprecated - use [Parent] or `Parent->UID` instead.
 	// @zasm_var NPCPARENTUID
 	internal int ParentUID;
 
@@ -29642,7 +29901,7 @@ class npc {
 	// Fills the buffer with the npc's name.
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFNPC
@@ -29656,7 +29915,7 @@ class npc {
 
 	// @versionadded 3.0
 	// @zasm
-	//   POP D2
+	//   POP REFNPC
 	//   REPAIRSHIELD D2
 	internal void RepairShield();
 
@@ -29724,8 +29983,11 @@ class npc {
 	//
 	// Uses an array literal for its args:
 	//
-	// { int rate, int homing, int special }
+	// { int rate, int homing, int walk_type }
 	//
+	// 'walk_type' is an [NPCWalkType]: what can block the npc.
+	//
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   POP REFNPC
@@ -29738,8 +30000,11 @@ class npc {
 	//
 	// Pass NULL as the pointer to run without args, or use:
 	//
-	// {int rate, int homing, int special}
+	// {int rate, int homing, int walk_type}
 	//
+	// 'walk_type' is an [NPCWalkType]: what can block the npc.
+	//
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   POP REFNPC
@@ -29748,8 +30013,11 @@ class npc {
 
 	// As ConstantWalk(), but 8-directions.
 	//
-	// {int rate, int homing, int special}
+	// {int rate, int homing, int walk_type}
 	//
+	// 'walk_type' is an [NPCWalkType]: what can block the npc.
+	//
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   POP REFNPC
@@ -29758,8 +30026,11 @@ class npc {
 
 	// Causes the npc to walk and occasionally change speed.
 	//
-	// {int rate, int homing, int special}
+	// {int rate, int homing, int walk_type}
 	//
+	// 'walk_type' is an [NPCWalkType]: what can block the npc.
+	//
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   POP REFNPC
@@ -29768,11 +30039,14 @@ class npc {
 
 	// As VariableWalk(), but 8-directions.
 	//
-	// {int rate, int homing, int newclk, int special}
+	// {int rate, int homing, int newclk, int walk_type}
 	//
-	// {int rate, int homing, int newclk, int special, int dx1, int dy1, int
+	// {int rate, int homing, int newclk, int walk_type, int dx1, int dy1, int
 	// dx2, int dy2}
 	//
+	// 'walk_type' is an [NPCWalkType]: what can block the npc.
+	//
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   POP REFNPC
@@ -29781,8 +30055,11 @@ class npc {
 
 	// Causes an npc to walk, and occasionally halt.
 	//
-	// {int rate, int homing, int special, int hrate, int haltcnt}
+	// {int rate, int homing, int walk_type, int hrate, int haltcnt}
 	//
+	// 'walk_type' is an [NPCWalkType]: what can block the npc.
+	//
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   POP REFNPC
@@ -29791,9 +30068,12 @@ class npc {
 
 	// As HaltingWalk(), but 8-directions.
 	//
-	// {int newrate, int newhoming, int newclk, int special, int newhrate, int
+	// {int newrate, int newhoming, int newclk, int walk_type, int newhrate, int
 	// haltcnt}
 	//
+	// 'walk_type' is an [NPCWalkType]: what can block the npc.
+	//
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   POP REFNPC
@@ -29802,6 +30082,7 @@ class npc {
 
 	// Causes an npc to move, ignoring solidity on the screen.
 	//
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   POP REFNPC
@@ -29810,6 +30091,7 @@ class npc {
 
 	// Fires the breath weapon set to the npc.
 	//
+	// @versionchanged 2.55.20 [seeklink] is no longer ignored. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   POP REFNPC
@@ -29818,10 +30100,13 @@ class npc {
 
 	// As NewDir(), but 8-directions.
 	//
-	// {int rate, int homing, int special}
+	// {int rate, int homing, int walk_type}
 	//
-	// {int rate, int homing, int special, int dx1, int dy1, int dx2, int dy2}
+	// {int rate, int homing, int walk_type, int dx1, int dy1, int dx2, int dy2}
 	//
+	// 'walk_type' is an [NPCWalkType]: what can block the npc.
+	//
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   POP REFNPC
@@ -29876,11 +30161,13 @@ class npc {
 	//
 	// {int dir}: Dir only, should use the default step distance.
 	//
-	// {int dir, int special}
+	// {int dir, int walk_type}
 	//
-	// {int ndir, int step, int special}
+	// {int ndir, int step, int walk_type}
 	//
-	// {int ndir,int step,int special,int dx1,int dy1,int dx2,int dy2}
+	// {int ndir,int step,int walk_type,int dx1,int dy1,int dx2,int dy2}
+	//
+	// 'walk_type' is an [NPCWalkType]: what can block the npc.
 	//
 	// @zasm
 	//   POP D2
@@ -29963,68 +30250,77 @@ class npc {
 	// Attempts to move the npc by 'pxamnt' pixels in the 'dir' direction,
 	// failing if it is blocked by something it cannot walk through.
 	//
+	// @param [NPCWalkType] walk_type - what can block the npc; for example,
+	// [SPW_FLOATER] for flying npcs.
 	// @zasm
 	//   POP D2
 	//   POP D3
 	//   POP D0
 	//   POP REFNPC
 	//   NPCMOVE
-	internal bool Move(int dir, int pxamnt, int special = 0);
+	internal bool Move(int dir, int pxamnt, int walk_type = 0);
 
 	// Attempts to move the npc by 'pxamnt' pixels in the 'degrees' angle,
 	// failing if it is blocked by something it cannot walk through.
 	//
+	// @param [NPCWalkType] walk_type - what can block the npc; for example,
+	// [SPW_FLOATER] for flying npcs.
 	// @zasm
 	//   POP D2
 	//   POP D3
 	//   POP D0
 	//   POP REFNPC
 	//   NPCMOVEANGLE
-	internal bool MoveAtAngle(int degrees, int pxamnt, int special = 0);
+	internal bool MoveAtAngle(int degrees, int pxamnt, int walk_type = 0);
 
 	// Attempts to move the npc by 'dx' in the x direction and 'dy' in the y
 	// direction, failing if it is blocked by something it cannot walk through.
 	//
+	// @param [NPCWalkType] walk_type - what can block the npc; for example,
+	// [SPW_FLOATER] for flying npcs.
 	// @zasm
 	//   POP D2
 	//   POP D3
 	//   POP D0
 	//   POP REFNPC
 	//   NPCMOVEXY
-	internal bool MoveXY(int dx, int dy, int special = 0);
+	internal bool MoveXY(int dx, int dy, int walk_type = 0);
 
-	// Attempts to move the npc by 'pxamnt' pixels in the 'dir' direction,
-	// failing if it is blocked by something it cannot walk through.
+	// Returns true if [Move] would succeed, without moving the npc.
 	//
+	// @param [NPCWalkType] walk_type - what can block the npc; for example,
+	// [SPW_FLOATER] for flying npcs.
 	// @zasm
 	//   POP D2
 	//   POP D3
 	//   POP D0
 	//   POP REFNPC
 	//   NPCCANMOVEDIR
-	internal bool CanMove(int dir, int pxamnt, int special = 0);
+	internal bool CanMove(int dir, int pxamnt, int walk_type = 0);
 
-	// Attempts to move the npc by 'pxamnt' pixels in the 'degrees' angle,
-	// failing if it is blocked by something it cannot walk through.
+	// Returns true if [MoveAtAngle] would succeed, without moving the npc.
 	//
+	// @param [NPCWalkType] walk_type - what can block the npc; for example,
+	// [SPW_FLOATER] for flying npcs.
 	// @zasm
 	//   POP D2
 	//   POP D3
 	//   POP D0
 	//   POP REFNPC
 	//   NPCCANMOVEANGLE
-	internal bool CanMoveAtAngle(int degrees, int pxamnt, int special = 0);
+	internal bool CanMoveAtAngle(int degrees, int pxamnt, int walk_type = 0);
 
-	// Attempts to move the npc by 'dx' in the x direction and 'dy' in the y
-	// direction, failing if it is blocked by something it cannot walk through.
+	// Returns true if [MoveXY] would succeed, without moving the npc.
 	//
+	// @param [NPCWalkType] walk_type - what can block the npc; for example,
+	// [SPW_FLOATER] for flying npcs.
 	// @zasm
 	//   POP D2
 	//   POP D3
 	//   POP D0
 	//   POP REFNPC
 	//   NPCCANMOVEXY
-	internal bool CanMoveXY(int dx, int dy, int special = 0);
+	internal bool CanMoveXY(int dx, int dy, int walk_type = 0);
 
 	// Checks if the npc could be arbitrarily placed (teleported) at 'nx,ny'.
 	//
@@ -30040,11 +30336,12 @@ class npc {
 	//
 	// Returns true if the npc could be placed successfully, false otherwise.
 	//
-	// @param [NPCWalkType] special - for example, [SPW_FLOATER] for flying enemies
+	// @param [NPCWalkType] walk_type - what can block the npc; for example,
+	// [SPW_FLOATER] for flying npcs.
 	// @zasm
 	//   NPCCANPLACE
 	//   POPARGS D5 0.0007
-	internal bool CanPlace(int nx, int ny, int special = SPW_NONE,
+	internal bool CanPlace(int nx, int ny, int walk_type = SPW_NONE,
 						   bool knockback = false, int nw = -1, int nh = -1);
 
 	// This returns true if the npc is currently in a flicker frame (either
@@ -30252,12 +30549,12 @@ enum NPCDefenseType
 	NPCDT_HEAL,
 	NPCDT_TRIGGERSECRETS,
 
-	NPCDT_SPLIT = 26,
-	NPCDT_TRANSFORM = 27,
-	NPCDT_BOMBEXPLOSION = 33,
-	NPCDT_SUPERBOMBEXPLOSION = 34,
-	NPCDT_HARMLESSEXPLOSION = 41,
-	NPCDT_SUMMON = 46,
+	NPCDT_SPLIT = 26, // @versionadded 2.55.19
+	NPCDT_TRANSFORM = 27, // @versionadded 2.55.19
+	NPCDT_BOMBEXPLOSION = 33, // @versionadded 2.55.19
+	NPCDT_SUPERBOMBEXPLOSION = 34, // @versionadded 2.55.19
+	NPCDT_HARMLESSEXPLOSION = 41, // @versionadded 2.55.19
+	NPCDT_SUMMON = 46, // @versionadded 2.55.19
 	NPCDT_SWITCH = 51
 };
 
@@ -30322,6 +30619,7 @@ class npcdata {
 
 	// The base tile used by the npc.
 	//
+	// @versionchanged 2.55.20 Values above 255 are no longer capped to 255.
 	// @zasm_var NPCDATATILE
 	internal int Tile;
 
@@ -30341,6 +30639,7 @@ class npcdata {
 
 	// The base 'special' tile used by the npc.
 	//
+	// @versionchanged 2.55.20 Values above 255 are no longer capped to 255.
 	// @zasm_var NPCDATASTILE
 	internal int STile;
 
@@ -30468,6 +30767,7 @@ class npcdata {
 	//
 	// Note: [SizeFlags] must be enabled for this to function.
 	//
+	// @versionchanged 2.55.20 Negative values are no longer capped to 0.
 	// @zasm_var NPCDATAXOFS
 	internal int DrawXOffset;
 
@@ -30475,6 +30775,7 @@ class npcdata {
 	//
 	// Note: [SizeFlags] must be enabled for this to function.
 	//
+	// @versionchanged 2.55.20 Negative values are no longer capped to 0.
 	// @zasm_var NPCDATAYOFS
 	internal int DrawYOffset;
 
@@ -30482,6 +30783,7 @@ class npcdata {
 	//
 	// Note: [SizeFlags] must be enabled for this to function.
 	//
+	// @versionchanged 2.55.20 Negative values are no longer capped to 0.
 	// @zasm_var NPCDATAZOFS
 	internal int DrawZOffset;
 
@@ -30489,6 +30791,7 @@ class npcdata {
 	//
 	// Note: [SizeFlags] must be enabled for this to function.
 	//
+	// @versionchanged 2.55.20 Negative values are no longer capped to 0.
 	// @zasm_var NPCDATAHXOFS
 	internal int HitXOffset;
 
@@ -30496,6 +30799,7 @@ class npcdata {
 	//
 	// Note: [SizeFlags] must be enabled for this to function.
 	//
+	// @versionchanged 2.55.20 Negative values are no longer capped to 0.
 	// @zasm_var NPCDATAHYOFS
 	internal int HitYOffset;
 
@@ -30568,9 +30872,9 @@ class npcdata {
 	//
 	// @value [enum SizeOverrideBitflags]
 
-	// @versionadded 3.0
+	// @versionadded 2.55.20
 	// @zasm_var NPCDATASIZEFLAG
-	internal bool SizeFlags;
+	internal int SizeFlags;
 
 	// The 'Misc. Attributes' of the npc; now 32 of these; and
 	// datatype-insensitive.
@@ -30606,6 +30910,8 @@ class npcdata {
 
 	// The eight InitD args used by the npc action script for this npc.
 	//
+	// @versionchanged 2.55.20 Written values are no longer capped to between 0 and 21.4747 (2.55.14
+	// to 2.55.19 did this). Before 2.55.14, values read back multiplied by 10000.
 	// @zasm_var NPCDATAINITD
 	internal int InitD[];
 
@@ -30618,6 +30924,8 @@ class npcdata {
 	// The eight InitD args assigned to the weapon script used by this npc.
 	//
 	// @deprecated use [WeaponData] / [weapondata::InitD] instead!
+	// @versionchanged 2.55.20 Written values are no longer capped to between 0 and 21.4747 (2.55.14
+	// to 2.55.19 did this). Before 2.55.14, values read back multiplied by 10000.
 	// @zasm_var NPCDATAWEAPONINITD
 	internal int WeaponInitD[];
 
@@ -30641,14 +30949,15 @@ class npcdata {
 	
 	// The [npc]'s default movement flags.
 	//
-	// @value [enum MoveFlag]
+	// @index [enum MoveFlag]
 	// @versionadded 3.0
 	// @zasm_var NPCDATAMOVEFLAGS
 	internal bool MoveFlags[];
 	
 	// The fired [eweapon]'s default movement flags.
 	//
-	// @value [enum MoveFlag]
+	// @index [enum MoveFlag]
+	// @length 11
 	// @deprecated use [WeaponData] / [weapondata::MoveFlags] instead!
 	// @versionadded 3.0
 	// @zasm_var NPCDATAWMOVEFLAGS
@@ -30658,7 +30967,7 @@ class npcdata {
 	//
 	// If the buffer is too small, it is resized to fit.
 	//
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error).
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE].
 	// @zasm
 	//   POP D2
 	//   POP REFNPCDATA
@@ -30927,20 +31236,31 @@ class paldata {
 // 
 // Load with [Screen->Portals], [Screen->LoadPortal], [Screen->CreatePortal], [savedportal::Portal], or [savedportal::Generate]
 //
+// A portal is a [sprite]:
+//
+// - It is drawn like any other sprite, so every variable that changes how a
+//   sprite is drawn works.
+// - The engine animates it using [OriginalTile], [ASpeed] and [Frames],
+//   unless [sprite::Animation] is false.
+// - The Hero is warped when within 12 pixels of its position.
+// - The engine never moves it, so the variables for jumping, gravity,
+//   falling, drowning, shadows and movement flags do nothing.
+//
+// @versionchanged 3.0 Is now a [sprite]. `X` and `Y` were variables of this class before.
 // @zasm_ref REFPORTAL
+// @extends sprite
 class portal {
 	// @delete
 	internal portal();
 
-	// @zasm_var PORTALX
-	internal int X;
-
-	// @zasm_var PORTALY
-	internal int Y;
-
+	// The DMap the portal warps to.
+	//
 	// @zasm_var PORTALDMAP
 	internal int DMap;
 
+	// The screen the portal warps to. This is relative to [DMap], like the screen
+	// given to [Hero->WarpEx]: it does not include the DMap's map offset.
+	//
 	// @zasm_var PORTALSCREEN
 	internal int Screen;
 
@@ -30965,9 +31285,18 @@ class portal {
 	// @zasm_var PORTALCLOSEDIS
 	internal bool CloseDisabled;
 
+	// The sound played when the portal warps the Hero.
+	//
+	// @versionchanged 2.55.20 Reading this now returns the value (it used to return 1 if the value
+	// was 0, and 0 for any other value).
 	// @zasm_var PORTALWARPSFX
 	internal int WarpSFX;
 
+	// The effect shown when the portal warps the Hero.
+	//
+	// @value [enum WarpEffect]
+	// @versionchanged 2.55.20 Reading this now returns the value (it used to return 1 if the value
+	// was 0, and 0 for any other value).
 	// @zasm_var PORTALWARPVFX
 	internal int WarpEffect;
 
@@ -31124,8 +31453,6 @@ enum QR
 	//
 	// If disabled, and the rule 'BS-Zelda Animation Quirks' is disabled, the Hero gains a -2 y offset when in dungeons.Having either this or
 	// 'BS-Zelda Animation Quirks' enabled will disable this -2 y offset in dungeons.
-	//
-	// @versionadded 3.0
 	qr_HERODUNGEONPOSFIX,
 
 	// 'Items Held Above Hero's Head Continue To Animate'
@@ -31183,8 +31510,6 @@ enum QR
 	// weapons. Though Candle and Book-created fire weapons are determined by the item editor for those items now, this rule still affects
 	// script-created Hero fire weapons. If disabled, the Hero will take damage from script created Hero fire weapons, even though they are Hero
 	// weapons and not enemy weapons.
-	//
-	// @versionadded 3.0
 	qr_FIREPROOFHERO,
 
 	// 'Scripted Bomb LWeapons Hurt Hero'
@@ -31316,8 +31641,6 @@ enum QR
 	// 'Invincible Hero Flickers'
 	//
 	// If enabled, the Hero will flicker when invincible or after taking damage instead of flashing colors.
-	//
-	// @versionadded 3.0
 	qr_HEROFLICKER,
 
 	// 'Shadows Flicker'
@@ -31347,14 +31670,8 @@ enum QR
 	//
 	// If enabled, pushed blocks will use the CSet of their combo when pushed. Otherwise, if disabled, they will use CSet 9.
 	qr_PUSHBLOCKCSETFIX,
-	// @deprecated
-	//
-	// @versionadded 3.0
-	qr_TRANSLUCENTDIVINEPROTECTIONROCKET_DEP,
-	// @deprecated
-	//
-	// @versionadded 3.0
-	qr_FLICKERINGDIVINEPROTECTIONROCKET_DEP,
+	qr_TRANSLUCENTDIVINEPROTECTIONROCKET_DEP, // @deprecated
+	qr_FLICKERINGDIVINEPROTECTIONROCKET_DEP, // @deprecated
 
 	// 'Combo Cycling On Layers'
 	//
@@ -31638,8 +31955,6 @@ enum QR
 	//
 	// Normally, the Hero can be hurt by their own fire weapons even if they are invincible from some source, like the clock item or scripts.
 	// Enabling this rule disables this, making them actually invincible.
-	//
-	// @versionadded 3.0
 	qr_FIREPROOFHERO2,
 
 	// 'No Position Offset Of Screen Items'
@@ -31797,8 +32112,6 @@ enum QR
 	// In older versions, Ganon Rooms used to call the function that reset the dmap's intro clock. This normally wouldn't do anything as it checks
 	// if you've already visited the dmap, but in certain circumstances this could allow Ganon to repeat the dmap's intro string. Enabling this
 	// will recreate this behavior.
-	//
-	// @versionadded 3.0
 	qr_GANONINTRO,
 	qr_MELEEMAGICCOST, // @deprecated
 
@@ -31835,10 +32148,7 @@ enum QR
 	// Otherwise, if disabled, they will be hidden from your inventory and be unselectable if you run out of ammo, until you get more ammo for it.
 	qr_NEVERDISABLEAMMOONSUBSCREEN,
 	qr_ITEMSCRIPTSKEEPRUNNING, // 'Item Scripts Continue To Run'
-	// 'Scripts Draw When Stepping Forward In Dungeons'
-	//
-	// @versionadded 3.0
-	qr_SCRIPTSRUNINHEROSTEPFORWARD,
+	qr_SCRIPTSRUNINHEROSTEPFORWARD, // 'Scripts Draw When Stepping Forward In Dungeons'
 
 	// 'Fix Scripts Running During Scrolling'
 	//
@@ -31846,10 +32156,7 @@ enum QR
 	// frame of scrolling. It also will not run prewaitdraw scripts at the end of scrolling (for when dmap did not change).
 	qr_FIXSCRIPTSDURINGSCROLLING,
 	qr_SCRIPTDRAWSINWARPS, // 'Scripts Draw During Warps'
-	// @deprecated
-	//
-	// @versionadded 3.0
-	qr_DYINGENEMYESDONTHURTHERO,
+	qr_DYINGENEMYESDONTHURTHERO, // @deprecated
 
 	// 'Triforce in Cellar Warps Hero Out'
 	//
@@ -32013,8 +32320,6 @@ enum QR
 	// 'Mirrors Use Weapon Center for Collision'
 	//
 	// If enabled, mirror/prism combos activate when the center of a weapon hits them, instead of when the edge hits them.
-	//
-	// @versionadded 3.0
 	qr_MIRRORS_USE_WEAPON_CENTER,
 
 	// 'Custom Combos Work On Layers 1 And 2'
@@ -32085,8 +32390,6 @@ enum QR
 	// 'Weapons Cannot Stunlock Enemies (block)'
 	//
 	// If enabled, enemies that are already stunned block any further stunning attacks. This prevents re-stunning them to keep them stunlocked.
-	//
-	// @versionadded 3.0
 	qr_NO_STUNLOCK_BLOCK,
 
 	// 'Higher Maximum Playtime'
@@ -32141,7 +32444,7 @@ enum QR
 	// Disables the transition state when entering/exiting walkable water where the Hero walks for a few frames without any Hero control. This
 	// transition state, also known as LA_HOPPING, is a major source of frustration among players not just for an unneccesary loss of control, but
 	// also because it has a frequent habit of glitching you through walls without your control and softlocking you. Note that LA_HOPPING is still
-	// enabled in certain necessary cases, such as when entering or exiting solid water.
+	// enabled in certain necessary cases, such as when entering or exiting solid water, though then the Hero hops right away, at walking speed.
 	qr_NO_HOPPING,
 
 	// 'Can't Swim In Solid Water'
@@ -32490,10 +32793,7 @@ enum QR
 	// ladder takes priority. If this rule is disabled, the flippers take priority. Note that flippers always take priority when entering into
 	// water from the left or right, regardless of this rule.
 	qr_OLD_210_WATER,
-	// @deprecated
-	//
-	// @versionadded 3.0
-	qr_8WAY_SHOT_SFX_DEP,
+	qr_8WAY_SHOT_SFX_DEP, // @deprecated
 
 	// 'BS Zelda uses walking sprites for swimming'
 	//
@@ -33162,39 +33462,29 @@ enum QR
 	//
 	// If checked, read/write to 'Game->Generic[GEN_CONTINUEHEARTS]' is in 'Hearts'. Otherwise, it will be in 'HP'. (Has no effect if
 	// 'Game->Generic[GEN_CONTINUEISPERCENT]' is true)
-	//
-	// @versionadded 3.0
 	qr_SCRIPT_CONTHP_IS_HEARTS,
 
 	// 'Allow Multiple Platform FFCs'
 	//
 	// If checked, more than one FFC with the 'Platform' flag can move the Hero in a single frame. Otherwise, the first 'Platform' FFC to move the
 	// Hero will prevent other platforms from moving the Hero that frame.
-	//
-	// @versionadded 3.0
 	qr_MULTI_PLATFORM_FFC,
 
 	// 'Separate Tap SFX for bombable walls'
 	//
 	// If checked, bombable walls will use a separate SFX 'Sword Tap (Hollow)' when tapped against, instead of the default 'Sword Tap' sound.
 	// (sounds set in the Misc SFX menu)
-	//
-	// @versionadded 3.0
 	qr_SEPARATE_BOMBABLE_TAPPING_SFX,
 
 	// 'Broken Subscreen Ammo Costs'
 	//
 	// If enabled, bombs/super bombs will check the bomb/sbomb counters to be usable, regardless of what their Cost Counters are set to.
-	//
-	// @versionadded 3.0
 	qr_BROKEN_BOMB_AMMO_COSTS,
 
 	// 'Conveyors work on all layers + ffcs'
 	//
 	// Conveyor combos work on all layers + ffcs. If multiple conveyors overlap, only the highest layer conveyor will apply. (FFCs count as above
 	// all layers for this)
-	//
-	// @versionadded 3.0
 	qr_CONVEYORS_ALL_LAYERS,
 
 	// 'Broken WarpEx Music'
@@ -33204,22 +33494,16 @@ enum QR
 	// occur (Always resetting if it's off, and always continuing if it's on).
 	//
 	// If disabled, the reset and continue flags will work separately, not using the old behavior.
-	//
-	// @versionadded 3.0
 	qr_OLD_BROKEN_WARPEX_MUSIC,
 
 	// 'Broken Lifting/Swimming'
 	//
 	// If enabled, lifted objects won't be dropped when swimming, even when lift gloves are set to not allow lifting while swimming.
-	//
-	// @versionadded 3.0
 	qr_BROKEN_LIFTSWIM,
 
 	// 'Broken Push (Generic) locking'
 	//
 	// If enabled, Push (Generic) combos won't lock into place via the 'Pushed' flag (ex. 'clicking into place' for a block trigger)
-	//
-	// @versionadded 3.0
 	qr_BROKEN_GENERIC_PUSHBLOCK_LOCKING,
 
 	// 'Broken Enemy Fire/Arrow Reflecting'
@@ -33227,15 +33511,11 @@ enum QR
 	// If enabled, Enemy Fire/Arrows won't reflect off of Hero shields, even when the reflect flag is set.
 	//
 	// Enemy 'Fire 2' will, contrarily, ALWAYS be BLOCKED by Hero shields, regardless of block/reflect flags.
-	//
-	// @versionadded 3.0
 	qr_BROKEN_FLAME_ARROW_REFLECTING,
 
 	// 'Enemy Fire Lights New Dark Rooms'
 	//
 	// If enabled, enemy fire weapons will emit light by default, as Hero fire does.
-	//
-	// @versionadded 3.0
 	qr_EW_FIRE_EMITS_LIGHT,
 
 	// 'New Darkness Trans Layer Stacking'
@@ -33243,21 +33523,21 @@ enum QR
 	// If enabled, new dark rooms with multiple transparent layers will stack the transparency. Otherwise, the transparency will not stack, drawing
 	// only one layer.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.9
 	qr_NEWDARK_TRANS_STACKING,
 
 	// 'Old 'Hero->Warp' Return Square'
 	//
 	// If checked, 'Hero->Warp()' uses the return square of the current screen's Sidewarp A. Otherwise, it uses return square A.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.10
 	qr_OLD_HERO_WARP_RETSQUARE,
 
 	// 'Broken Pushblock Top-Half Solids'
 	//
 	// If enabled, blocks will ignore the top half combo solidity when being pushed.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.10
 	qr_BROKEN_PUSHBLOCK_TOP_HALF_SOLIDS,
 
 	// 'Pushblock Flag Cloning'
@@ -33265,7 +33545,7 @@ enum QR
 	// If enabled, pushblocks will clone any non-'Push' placed flag (only numbered 59 or higher, except `Push (Generic)` which does all) on them to
 	// every square they stop in.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.10
 	qr_BROKEN_PUSHBLOCK_FLAG_CLONING,
 
 	// 'Old Landing SFX'
@@ -33273,7 +33553,7 @@ enum QR
 	// If enabled, water will use the old hardcoded splash sound when landing in it. Otherwise, the landing sound set for each combo will be used
 	// instead.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.10
 	qr_OLD_LANDING_SFX,
 
 	// ''Burning' triggers don't count as 'weapon triggers''
@@ -33281,14 +33561,14 @@ enum QR
 	// If enabled, weapons triggering the 'Burning' trigger causes will not count as 'weapon triggers' for purposes of other trigger flags such as
 	// 'Kill Triggering Weapon' and 'Weapon Separate Triggers'
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.10
 	qr_FIRE_LEVEL_TRIGGERS_ARENT_WEAPONS,
 
 	// 'Blocks Drown In Liquid'
 	//
 	// Pushable blocks can drown in liquid, similarly to the hero.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.10
 	qr_BLOCKS_DROWN,
 
 	// 'Strings on Layer 6 Draw Above Layer 7'
@@ -33297,20 +33577,22 @@ enum QR
 	//
 	// If disabled, these strings draw directly UNDER the subscreen instead.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.10
 	qr_LAYER6_STRINGS_OVER_SUBSCREEN,
 
 	// 'Pushblocks Fall In Sideview'
 	//
 	// Pushable blocks fall in sideview (after being pushed only)
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.10
 	qr_PUSHBLOCKS_FALL_IN_SIDEVIEW,
 
 	// 'Broken Sideview Icy Floor'
 	//
 	// If enabled, 'Icy Floor' combos will use the same collision checks in sideview as overview. If disabled, icy floor takes effect underneath
 	// your feet (the combo you are *standing on*) instead.
+	//
+	// @versionadded 2.55.10
 	qr_BROKEN_ICY_FLOOR_SIDEVIEW,
 
 	// 'Broken System Colors'
@@ -33323,11 +33605,16 @@ enum QR
 	//
 	// @versionadded 3.0
 	qr_BROKEN_SYSTEM_COLORS,
-	qr_WEAPONS_EXTRA_SPAWN_FRAME, // 'Weapons Scripts run an extra frame on spawning'
+	// 'Weapons Scripts run an extra frame on spawning'
+	//
+	// @versionadded 2.55.10
+	qr_WEAPONS_EXTRA_SPAWN_FRAME,
 
 	// 'Sometimes scroll over pits/water'
 	//
 	// If checked, the player may be able to scroll over thin patches of liquid/pitfall combos that are close to the screen edge.
+	//
+	// @versionadded 2.55.10
 	qr_BROKEN_SCROLL_INSTEAD_OF_DROWN_FALL,
 
 	// 'Lifted Weapons Run Scripts'
@@ -33377,11 +33664,15 @@ enum QR
 	//
 	// If checked, Block Hole flags placed on Pitfalls will use the next combo of the pitfall (if the pitfall and block are on the same layer). If
 	// unchecked, it will use the next combo of the block as usual.
+	//
+	// @versionadded 2.55.11
 	qr_BROKEN_BLOCKHOLE_PITFALLS,
 
 	// ''Custom Weapon's ignore size flags'
 	//
 	// If checked, Custom Weapons will not properly set their Extend value, causing changes to tile width/height to not visually appear.
+	//
+	// @versionadded 2.55.11
 	qr_CUSTOM_WEAPON_BROKEN_SIZE,
 
 	// 'Old Weapon Reflection'
@@ -33395,6 +33686,8 @@ enum QR
 	//
 	// If checked, enemies, weapons, and items will fall/drown using a hardcoded 16x16 hitbox instead of their actual hitbox, and enemies/items
 	// will not drown in sideview.
+	//
+	// @versionadded 2.55.11
 	qr_OLD_SPRITE_FALL_DROWN,
 
 	// 'Old Terminal Velocity'
@@ -33478,13 +33771,15 @@ enum QR
 	// 'Old Pitfall Sensitivity'
 	//
 	// If enabled, pitfall combos will be less sensitive, allowing them to be walked over in some cases.
+	//
+	// @versionadded 2.55.11
 	qr_OLD_PIT_SENSITIVITY,
 
 	// 'Active Shields and Roc Items on Buttons don't run scripts'
 	//
 	// If enabled, shields with 'Active Use' checked, and Roc Items with 'Button' set to non-zero, will not run their Action Script.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.12
 	qr_ACTIVE_SHIELD_PASSIVE_ROC_NO_SCRIPT,
 
 	// 'Map Button Closes Subscreen'
@@ -33508,7 +33803,7 @@ enum QR
 	//
 	// Otherwise, the Active/Map subscreen will match the height based on the 'Hide Bottom 8 Pixels' setting.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.12
 	qr_ACTIVE_SUB_IGNORE_8PX,
 
 	// 'Mirror/Prism Combos Work On FFCs'
@@ -33529,7 +33824,7 @@ enum QR
 	//
 	// If checked, the 'DrawCombo' function will always treat the value of 'frame' as '-1'.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.13
 	qr_DRAWCOMBO_IGNORES_FRAME,
 	// 'Scripts use 6-bit color (0-63) instead of 8-bit (0-255)'
 	//
@@ -33540,18 +33835,24 @@ enum QR
 	//
 	// If disabled, the hero position will be accurately updated and clamped to the visible viewport during each frame of a scroll. Otherwise, it
 	// will be off by a few pixels, especially towards the end of a scroll.
+	//
+	// @versionadded 2.55.9
 	qr_BROKEN_SCRIPTS_SCROLLING_HERO_POSITION,
 
 	// 'Hide Bottom 8 Pixels'
 	//
 	// If enabled, the bottom 8 pixels of the screen are never shown. Note that if disabled, active subscreens are still only 168 pixels tall,
 	// though overlay subscreens would be 230 instead of 224.
+	//
+	// @versionadded 2.55.9
 	qr_HIDE_BOTTOM_8_PIXELS,
 
 	// 'Broken Script Drawing Bitmap Draw Origin'
 	//
 	// If enabled, bitmap draw commands incorrectly use Screen->DrawOrigin, resulting in unexpected offsets for bitmap drawing. This only affects
 	// quests made in 2.55.9 or later.
+	//
+	// @versionadded 2.55.10
 	qr_BROKEN_SCRIPTS_BITMAP_DRAW_ORIGIN,
 
 	// 'Inverted Dark Combo Triggers'
@@ -33572,6 +33873,8 @@ enum QR
 	// 'Rope enemies speed is not configurable'
 	//
 	// If disabled, when misc attribute 10 is positive for rope enemies it will be used to configure the charging speed.
+	//
+	// @versionadded 2.55.10
 	qr_ROPE_ENEMIES_SPEED_NOT_CONFIGURABLE,
 
 	// 'Scripts bound index for some internal arrays'
@@ -33606,15 +33909,72 @@ enum QR
 	//
 	// If unchecked, the FFC only checks for changers from where it re-entered the screen.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.17
 	qr_BROKEN_FFC_WRAP_CHANGERS,
 
 	// 'Can Turn While Charging Quake Hammer'
 	//
 	// If enabled, the player can change direction while charging the Quake Hammer, as in 2.50.0 and 2.50.1.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.17
 	qr_TURN_WHILE_CHARGING_HAMMER,
+
+	// 'Scripts truncate strings to fit too-small arrays'
+	//
+	// If checked, internal functions that write into a script array (such as 'npc->GetName()', 'itemdata->GetName()', 'strcpy()' and 'strcat()')
+	// only write as much as fits in the array, and log an error.
+	//
+	// If unchecked, the array grows to fit what is written.
+	//
+	// @versionadded 2.55.20
+	qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE,
+
+	// 'Newer Hero Movement can't hop into solid water or out of water'
+	//
+	// If enabled, with 'Newer Hero Movement' the Hero can't get into solid water by pushing against it with Flippers, and never hops out of the
+	// water onto land: they can't leave solid water, and unless 'Disable LA_HOPPING' is on, they keep swimming after leaving walkable water.
+	//
+	// If disabled, the Hero hops into and out of water as with the other movement rules.
+	//
+	// @versionadded 2.55.20
+	qr_BROKEN_NEWER_MOVEMENT_WATER_HOPS,
+
+	// ''Disable LA_HOPPING' doesn't speed up solid water hops'
+	//
+	// If enabled, even with 'Disable LA_HOPPING' on, the Hero has to push against solid water for a moment before hopping into it with Flippers,
+	// and hops in and out slower than they walk (unless 4-way gridlock is on).
+	//
+	// If disabled, with 'Disable LA_HOPPING' on the Hero hops into solid water as soon as they push against it, and hops in and out at walking
+	// speed, as with 4-way gridlock.
+	//
+	// @versionadded 2.55.20
+	qr_SLOW_SOLID_WATER_HOPS,
+
+	// '2.50 Enemy Sideview Platform Hitbox'
+	//
+	// Only does anything if 'Broken Enemy Sideview Platform Hitbox' is enabled.
+	//
+	// If enabled, an enemy in sideview stands on the ground until both the left and right halves of its hitbox are off it, as in 2.50.
+	//
+	// If disabled, it falls as soon as the left half is off the ground: when it walks left off a ledge, it falls while it is still mostly over the
+	// ledge.
+	//
+	// Related QRs:
+	// - [qr_BROKEN_ENEMY_SIDEVIEW_PLATFORM_HITBOX|Broken Enemy Sideview Platform Hitbox]
+	//
+	// @versionadded 2.55.20
+	qr_OLD_250_ENEMY_SIDEVIEW_PLATFORM_HITBOX,
+
+	// 'Old Hero->ScriptTile, ScriptFlip and Animation'
+	//
+	// If checked, 'Hero->ScriptTile' is 0 by default and only a tile above 0 is used, the Hero's attack animation still moves on from that tile,
+	// and 'Hero->Animation' does nothing.
+	//
+	// If unchecked, they work as they do for other sprites: 'Hero->ScriptTile' is -1 by default, any tile from 0 up is drawn exactly, and while
+	// 'Hero->Animation' is false the engine leaves the Hero's tile, flip and extend to scripts.
+	//
+	// @versionadded 3.0
+	qr_OLD_HERO_SCRIPT_GRAPHICS,
 
 	// 'Old (Buggy) ZScript Volume Access'
 	//
@@ -33640,8 +34000,6 @@ enum QR
 	// 'Broken Sideview Sprite Jump'
 	//
 	// If enabled, certain sprites (enemy, weapon, and item) will stick to the ground in sideview and cannot be made to jump off via script.
-	//
-	// @versionadded 3.0
 	qr_BROKEN_SIDEVIEW_SPRITE_JUMP,
 
 	// ''DrawTile' tall draws wrap poorly'
@@ -33649,7 +34007,7 @@ enum QR
 	// If checked, 'DrawTile' draws taller than 1 tile will wrap each tile to the next row, instead of wrapping the entire block to the row after
 	// the block.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.13
 	qr_DRAWTILE_TALL_DRAWS_WRAP_POORLY,
 
 	// 'Buggy Wind w/ multiple on-screen'
@@ -33657,14 +34015,14 @@ enum QR
 	// If multiple wind lweapons are on screen and the player is in one, the player will lose track of which wind they are in, and teleport between
 	// them.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.13
 	qr_BUGGY_MULTIPLE_WIND,
 
 	// 'No enemy death event for segmented enemy cores'
 	//
 	// If enabled, some enemy types 'core' enemy / main body will not issue a death event for generic scripts.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.13
 	qr_NO_DEATH_EVENTS_FOR_SEGMENTED_ENEMY_CORES,
 
 	// 'Broken Combo Change + 'Copycat' triggers'
@@ -33672,7 +34030,7 @@ enum QR
 	// If enabled, triggering a combo that changes the combo and triggers a copycat, the combo it changes into will be IMMEDIATELY triggered by the
 	// same copycat effect.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.13
 	qr_BROKEN_COPYCAT_SELF_TRIGGER,
 
 	// 'Broken Liquid Passive Damage'
@@ -33690,7 +34048,7 @@ enum QR
 	// If enabled, some combo trigger effects may cause the same trigger to trigger again. This may have negative effects, such as double-charging
 	// a cost, or toggling a state on and back off instead of just on.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.13
 	qr_BROKEN_SELF_TRIGGERING_TRIGGERS,
 
 	// 'Old Item Hitboxes'
@@ -33717,7 +34075,7 @@ enum QR
 	// If enabled, boomerangs and hookshots with 0 power set in the item editor will ignore script changes to their power (including via Enemy Hit
 	// generic events) when hitting enemies with 'Damaged by Power 0 weapons' unchecked.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.14
 	qr_BROKEN_0_DAMAGE_BRANG_HSHOT,
 
 	// 'Pause Sliding While Attacking'
@@ -33732,14 +34090,14 @@ enum QR
 	//
 	// If enabled, Spin Tile combos won't change combos when activating.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.14
 	qr_BROKEN_SPINTILE_COMBO_CHANGE,
 
 	// 'Sprite Light Radius Ignores Hit Offsets'
 	//
 	// If enabled, sprites that emit light will ignore hit offsets when calculating the center position.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.14
 	qr_LIGHT_RADIUS_IGNORE_HIT_OFFSETS,
 
 	// 'Broken Solid Conveyors in Sideview'
@@ -33775,7 +34133,7 @@ enum QR
 	//
 	// If enabled, moving Pushblocks will not count towards trigger groups.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.15
 	qr_BROKEN_PUSHBLOCK_TRIGGER_GROUPS,
 
 	// 'Old Layer Draw Order'
@@ -33798,7 +34156,7 @@ enum QR
 	//
 	// When enabled, BS Overworlds will show rooms marked on the map even without that level's Map item.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.15
 	qr_BS_OW_IGNORES_MAP_ITEM,
 
 	// 'Broken Enemy Sideview Platform Hitbox'
@@ -33806,7 +34164,7 @@ enum QR
 	// When enabled, enemies will use their old hit detection for sideview hitboxes, which doesn't properly check the correct size of the hitbox,
 	// or account for hit offsets.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.15
 	qr_BROKEN_ENEMY_SIDEVIEW_PLATFORM_HITBOX,
 
 	// 'Hazard Respawn Half-Gridlock'
@@ -33817,7 +34175,7 @@ enum QR
 	// Related QRs:
 	// - [qr_OLD_RESPAWN_POINTS|Classic Hazard Respawn Points]
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.15
 	qr_RESPAWN_POINTS_HALF_GRID,
 
 	// 'Broken Solids Pushing Player'
@@ -33825,14 +34183,14 @@ enum QR
 	// When enabled, moving solid objects won't be able to push the player into pitfall combos, but WILL be able to push them while they are
 	// drowning/falling.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.15
 	qr_BROKEN_PLAYER_SOLIDPUSH,
 
 	// 'Rerolled Drops Always Roll 'Nothing''
 	//
 	// If enabled, drops that would be 'rerolled' instead become 'Nothing' drops.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.15
 	qr_SMARTDROPS_NOTHING,
 
 	// 'Bridges Cover Less Stuff'
@@ -33890,7 +34248,7 @@ enum QR
 	//
 	// If checked, Chest, Signpost, and Lockblock combos will work even above layer 2.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.15
 	qr_CHESTS_SIGNS_LOCKBLOCKS_ABOVE_2,
 
 	// 'Knockback knocks Hero through Sideview Platforms'
@@ -33898,7 +34256,7 @@ enum QR
 	// When enabled, the Hero's knockback collision check doesn't account for sideview platforms, knocking the player through them rather than
 	// stopping on them.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.15
 	qr_KNOCKBACK_THROUGH_PLATFORMS,
 
 	// 'Broken FFC Solids in Sideview'
@@ -33906,7 +34264,7 @@ enum QR
 	// When enabled, the code used for ffc 'platform's in sideview uses broken collision checks, and player ceiling / floor collision will not
 	// properly account for off-grid solidity, possibly clipping the player into solid ffcs.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.15
 	qr_BROKEN_SIDEVIEW_SOLID_FFC_COLLISION,
 
 	// 'Old Summoner Counts'
@@ -33926,14 +34284,14 @@ enum QR
 	//
 	// If disabled, these enemies will instead add a multiple of 20 large enough to be on a tile not in a row already used by the animation.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.15
 	qr_BROKEN_LARGE_ARMOS_ANIM,
 
 	// 'Broken SCC Map Args'
 	//
 	// When enabled, some SCCs checking or setting states on other screens will use the wrong Map, off-by-1 from the specified map.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.15
 	qr_BROKEN_SCC_MAP_ARGS,
 
 	// 'Old Long SCC Args'
@@ -33982,7 +34340,7 @@ enum QR
 	// This reaches one tile further when the player is standing halfway between two tiles vertically, such as after walking up as far as possible
 	// against solid water. Some 2.10 quests require this to pound a post across a gap.
 	//
-	// @versionadded 3.0
+	// @versionadded 2.55.17
 	qr_OLD_210_HAMMER_POUND_REACH,
 	qr_PARSER_250DIVISION = 80 * 8, // @deprecated
 
@@ -34013,17 +34371,11 @@ enum QR
 	qr_NOITEMWAITDRAW, // 'No Item Script Waitdraw()'
 	qr_TRACESCRIPTIDS, // 'Print Script Metadata on Traces'
 	qr_FIXDRUNKINPUTS, // 'Writing to INPUT Overrides Drunk State'
-	// @deprecated
-	//
-	// @versionadded 3.0
-	qr_PARSER_BINARY_32BIT,
+	qr_PARSER_BINARY_32BIT, // @deprecated
 	qr_ALWAYS_DEALLOCATE_ARRAYS, // @deprecated
 	qr_ONDEATH_RUNS_AFTER_DEATH_ANIM, // 'Hero OnDeath script runs AFTER engine death animation'
 	qr_DISALLOW_SETTING_RAFTING, // 'Don't Allow Setting Action to Rafting'
-	// 'Weapons Live One Extra Frame With WDS_DEAD'
-	//
-	// @versionadded 3.0
-	qr_WEAPONS_EXTRA_DEATH_FRAME,
+	qr_WEAPONS_EXTRA_DEATH_FRAME, // 'Weapons Live One Extra Frame With WDS_DEAD'
 	qr_250WRITEEDEFSCRIPT, // 'Writing npc->Defense[NPCD_SCRIPT] Sets All Script Defences'
 	qr_SETENEMYWEAPONSPRITESONWPNCHANGE, // 'Writing npc->Weapon Sets its Weapon Sprite'
 	qr_BROKENCHARINTDRAWING, // 'Broken DrawInteger and DrawCharacter Scaling'
@@ -34051,8 +34403,6 @@ enum QR
 	// this behavior to simulate Slash->Next before it was a thing, and even after Slash->Next was introduced, it was used as a way to avoid making
 	// another slash->Next setup by just putting a flag over it, saving combo space/keeping organization. The new behavior (used if this rule is
 	// disabled) will ignore the secret flag, treating it as just a regular Slash combo.
-	//
-	// @versionadded 3.0
 	qr_OLD_SLASHNEXT_SECRETS,
 	qr_STEP_IS_FLOAT, // 'Sprite->Step uses new, precise values'
 	qr_OLDMAPDATAFLAGS, // @deprecated
@@ -34248,7 +34598,7 @@ void SetRegion(int map, int origin_screen, int width, int height, int region_id)
 //
 // Access with `Region->`.
 //
-// @versionadded 2.55.9 Added for compatability. Variables never vary (besides [Region->OriginScreenIndex])
+// @versionadded 2.55.0 Added for compatability. Variables never vary (besides [Region->OriginScreenIndex])
 // @versionchanged 3.0 Fully implemented
 // @tutorial /tutorials/z3_user_guide
 class Region {
@@ -34287,6 +34637,7 @@ class Region {
 	// The index of the top-left screen in the current region.
 	// This is the same as [Game->CurScreen].
 	//
+	// @versionadded 2.55.3
 	// @zasm_var REGION_ORIGIN_SCREEN
 	internal const int OriginScreenIndex;
 
@@ -34529,14 +34880,22 @@ class save_menu
 	// @zasm_var SAVEMENU_CLOSE_FLASH_RATE
 	internal int CloseFlashRate;
 
-	// The Music to play for this screen.
-	// NULL / [MUSIC_SILENCE] represents silence.
+	// The Music to play while the menu is open.
+	// NULL / [MUSIC_SILENCE] keeps whatever music is playing.
 	//
 	// @zasm_var SAVEMENU_MUSIC
 	internal musicdata Music;
 	
-	// The MIDI to play.
-	// 
+	// The MIDI to play, in the numbering from before [musicdata]:
+	//
+	// - -4: the built-in game over MIDI
+	// - -3: none (as NULL [Music])
+	// - -2, -1, 0: the built-in overworld, dungeon and level 9 MIDIs
+	// - 1 and up: the quest's own MIDIs
+	//
+	// Setting it to a MIDI finds a [musicdata] that plays only that MIDI, or
+	// makes one.
+	//
 	// @deprecated Use [Music] / [musicdata::MIDI] instead!
 	// @zasm_var SAVEMENU_MIDI
 	internal int MIDI;
@@ -34731,21 +35090,37 @@ class savedportal {
 	// @delete
 	internal savedportal();
 
+	// The position of the portal, relative to the top-left of [SrcScreen] (even
+	// when that screen is part of a scrolling region).
+	//
 	// @zasm_var SAVEDPORTALX
 	internal int X;
 
+	// The position of the portal, relative to the top-left of [SrcScreen] (even
+	// when that screen is part of a scrolling region).
+	//
 	// @zasm_var SAVEDPORTALY
 	internal int Y;
 
+	// The DMap the portal appears on.
+	//
 	// @zasm_var SAVEDPORTALSRCDMAP
 	internal int SrcDMap;
 
+	// The DMap the portal warps to.
+	//
 	// @zasm_var SAVEDPORTALDESTDMAP
 	internal int DestDMap;
 
+	// The screen the portal appears on. This is relative to [SrcDMap], like the
+	// screen given to [Hero->WarpEx]: it does not include the DMap's map offset.
+	//
 	// @zasm_var SAVEDPORTALSRCSCREEN
 	internal int SrcScreen;
 
+	// The screen the portal warps to. This is relative to [DestDMap], like the
+	// screen given to [Hero->WarpEx]: it does not include the DMap's map offset.
+	//
 	// @zasm_var SAVEDPORTALDSTSCREEN
 	internal int DestScreen;
 
@@ -34789,6 +35164,8 @@ enum WipeEffect
 // Determines how to interpret coordinates given to [Screen] draw functions.
 //
 // Examples: https://docs.zquestclassic.com/zscript/lang/examples/draw_origin
+//
+// @versionadded 2.55.9
 enum DrawOrigin
 {
 	// When in a scrolling region (or scrolling to/from one), this is equal to [DRAW_ORIGIN_REGION].
@@ -34825,25 +35202,53 @@ enum DrawOrigin
 	DRAW_ORIGIN_SPRITE = 6L,
 };
 
-// Polygon rendering modes. Use with Screen->"Psuedo 3D" or "*3D" drawing functions. ie; Polygon, Quad, or Triangle
-// For more detail on these polygon rendering modes, see https://github.com/ZQuestClassic/ZQuestClassic/blob/main/third_party/allegro_legacy/docs/src/allegro._tx#L7808.
+// How [Screen->Quad], [Screen->Triangle], [Screen->Quad3D] and
+// [Screen->Triangle3D] (and their [bitmap] versions) fill the shape.
+//
+// The first three modes draw solid colors; the rest draw the texture (the
+// tile, combo or bitmap) stretched over the shape. The texture modes combine
+// these options:
+//
+// - Perspective (`P` in the name): textures with perspective correction,
+//   using each vertex's z. Only the 3D functions give vertices a z; with
+//   [Screen->Quad] and [Screen->Triangle], use the modes without `P`, which
+//   stretch the texture evenly across the screen.
+// - Masked (`MASK`): the texture's color 0 pixels (ex. a tile's transparent
+//   pixels) are not drawn. Otherwise they are drawn in color 0.
+// - Lit (`LIT`): tints the texture about halfway toward each vertex's color
+//   value, blending the tint between vertices. A value of 0 leaves it
+//   untinted.
+// - Translucent (`TRANS`): drawn about 50% see-through. Color 0 pixels are
+//   not drawn, even without `MASK`.
+//
+// Some modes use a color value for each vertex: the `cset` argument for
+// [Screen->Quad] and [Screen->Triangle] (the same for every vertex), or that
+// vertex's entry in the `csets` array for the 3D functions. Except for
+// [PT_COLSHADED], it is used as a palette index (0-255), not a CSet. Only the
+// 3D functions can give vertices different values, so with [Screen->Quad] and
+// [Screen->Triangle], [PT_FLATSHADED] is the same as [PT_FLAT].
+//
+// [PT_COLSHADED] reads each vertex's color value as a 24-bit RGB color
+// (0xRRGGBB). But an int only reaches 214747 (0x346DB), and the palette
+// lookup drops the low 3 bits of each channel, so red is always 0: only
+// blue/green shades are possible, and only with the 3D functions.
 enum PolygonRenderMode
 {
-	PT_FLAT                        = 0,  // Single color shading.
-	PT_FLATSHADED                  = 1,  // "" with flat shading (*3D only).
-	PT_COLSHADED                   = 2,  // "" with color shading (*3D only).
-	PT_TEXTURE                     = 3,  // Texture mapped polygon using 2d linear interpolation.
-	PT_PTEXTURE                    = 4,  // "".
-	PT_MASKTEXTURE                 = 5,  // Transparent texture mapped polygon using 2d linear interpolation.
-	PT_MASKPTEXTURE                = 6,  // "".
-	PT_LITTEXTURE                  = 7,  // "" with lighting (*3D only).
-	PT_LITPTEXTURE                 = 8,  // "" (*3D only).
-	PT_MASKLITTEXTURE              = 9,  // "" with transparency.
-	PT_MASKLITPTEXTURE             = 10, // "".
-	PT_TRANSTEXTURE                = 11, // Translucent texture mapped polygon using 2d linear interpolation.
-	PT_TRANSPTEXTURE               = 12, // "".
-	PT_MASKTRANSTEXTURE            = 13, // Translucent and transparent texture mapped polygon using 2d linear interpolation.
-	PT_MASKTRANSPTEXTURE           = 14, // "".
+	PT_FLAT                        = 0,  // One solid color: the first vertex's color value.
+	PT_FLATSHADED                  = 1,  // Steps through the palette between the vertices' color values.
+	PT_COLSHADED                   = 2,  // RGB gradient between the vertices' color values. Mostly broken; see above.
+	PT_TEXTURE                     = 3,  // Texture.
+	PT_PTEXTURE                    = 4,  // Texture, with perspective.
+	PT_MASKTEXTURE                 = 5,  // Masked texture.
+	PT_MASKPTEXTURE                = 6,  // Masked texture, with perspective.
+	PT_LITTEXTURE                  = 7,  // Lit texture.
+	PT_LITPTEXTURE                 = 8,  // Lit texture, with perspective.
+	PT_MASKLITTEXTURE              = 9,  // Masked, lit texture.
+	PT_MASKLITPTEXTURE             = 10, // Masked, lit texture, with perspective.
+	PT_TRANSTEXTURE                = 11, // Translucent texture.
+	PT_TRANSPTEXTURE               = 12, // Translucent texture, with perspective.
+	PT_MASKTRANSTEXTURE            = 13, // Masked, translucent texture.
+	PT_MASKTRANSPTEXTURE           = 14, // Masked, translucent texture, with perspective.
 };
 
 // Sprite lists. Used with [Screen->ClearSprites].
@@ -34858,6 +35263,8 @@ enum SpriteList
 };
 
 // Screen flags, used with [Screen->Flag] and [mapdata::Flag].
+//
+// @versionadded 2.55.10
 enum ScreenFlag
 {
 	// Room type
@@ -35408,10 +35815,10 @@ class screendata {
 	internal int RoomType;
 
 	// @zasm_var PUSHBLOCKX
-	internal int MovingBlockX;
+	internal const int MovingBlockX;
 
 	// @zasm_var PUSHBLOCKY
-	internal int MovingBlockY;
+	internal const int MovingBlockY;
 
 	// The layer of a currently moving pushblock.
 	// Is -1 and ignores writes if there is no pushblock currently moving.
@@ -35767,7 +36174,16 @@ class screendata {
 	// @zasm_var SCREENDATA_MUSIC
 	internal musicdata Music;
 	
-	// The MIDI that plays on this screen.
+	// The MIDI that plays on this screen, in the numbering from before [musicdata]:
+	//
+	// - -4: use the dmap's music (as [MUSIC_INHERIT])
+	// - -3: no music (as [MUSIC_SILENCE])
+	// - -2, -1, 0: the built-in overworld, dungeon and level 9 MIDIs
+	// - 1 and up: the quest's own MIDIs
+	//
+	// Reads -1 when the music has enhanced music, which this numbering can't
+	// express. Setting it to a MIDI finds a [musicdata] that plays only that MIDI,
+	// or makes one.
 	//
 	// @deprecated Use [Music] / [musicdata::MIDI] instead!
 	// @zasm_var SCREENDATASCREENMIDI
@@ -35884,10 +36300,12 @@ class screendata {
 	// @zasm_var SCREENDATAHASITEM
 	internal int HasItem;
 
-	// Each entry is a separate 8-bit flag.
+	// The screen's flags as the engine stores them: 11 bytes of bitflags, each
+	// 0 to 255. Bit `b` of `ScreenFlags[i]` is `Flag[i * 8 + b]`, so the bits
+	// are numbered by [enum ScreenFlag].
 	//
 	// @deprecated Use [var Flag] instead.
-	// @length 10
+	// @length 11
 	// @zasm_var SCREENDATAFLAGS
 	internal int ScreenFlags[];
 
@@ -35947,6 +36365,7 @@ class screendata {
 	//
 	// [screen] must be a valid screen within the current [Region].
 	//
+	// @versionadded 2.55.8
 	// @zasm
 	//   POP D3
 	//   POP D2
@@ -36045,7 +36464,7 @@ class screendata {
 	//
 	// The result is then rotated by `rot_degrees` around the point `(rx, ry)`.
 	//
-	// @versionchanged 3.0 Filled pie slices used to draw garbage (often filling
+	// @versionchanged 2.55.16 Filled pie slices used to draw garbage (often filling
 	// everything but the slice) for wrap-around angle spans, slices partially
 	// offscreen, or tiny radii. All angle spans now draw correctly. Opaque fills
 	// with color 0 used to draw nothing; they now write color 0.
@@ -36201,6 +36620,7 @@ class screendata {
 	internal void DrawComboCloaked(int layer, int x, int y, int combo,
 								   int tilewidth, int tileheight, int flip = 0);
 
+	// @param [PolygonRenderMode] render_mode
 	// @zasm
 	//   QUADR
 	//   POPARGS D5 0.0015
@@ -36208,6 +36628,7 @@ class screendata {
 					   int x3, int y3, int x4, int y4, int w,
 					   int h, int cset, int flip, int texture, int render_mode);
 
+	// @param [PolygonRenderMode] render_mode
 	// @zasm
 	//   TRIANGLER
 	//   POPARGS D5 0.0013
@@ -36215,12 +36636,17 @@ class screendata {
 						   int x3, int y3, int w, int h, int cset,
 						   int flip, int texture, int render_mode);
 
+	// @param [PolygonRenderMode] render_mode
 	// @zasm
 	//   QUAD3DR
 	//   POPARGS D5 0.0008
 	internal void Quad3D(int layer, int[] pos, int[] uv, int[] csets, int[] size,
 						 int flip, int texture, int render_mode);
 
+	// Draws a textured triangle. Each of its three vertices in [pos] has an x, y and z.
+	//
+	// @versionchanged 2.55.20 No longer ignores the third vertex's z.
+	// @param [PolygonRenderMode] polytype
 	// @zasm
 	//   TRIANGLE3DR
 	//   POPARGS D5 0.0008
@@ -36380,7 +36806,7 @@ class screendata {
 
 	// Returns a pointer to the nth [lweapon] on the screen.
 	//
-	// @param [int] n - Between 1 and [NumLWeapons] (inclusive).
+	// @param n - Between 1 and [NumLWeapons] (inclusive).
 	// @zasm
 	//   POP D2
 	//   SUBV D2 1
@@ -36399,7 +36825,7 @@ class screendata {
 
 	// Returns a pointer to the nth [eweapon] on the screen.
 	//
-	// @param [int] n - Between 1 and [NumEWeapons] (inclusive).
+	// @param n - Between 1 and [NumEWeapons] (inclusive).
 	// @zasm
 	//   POP D2
 	//   SUBV D2 1
@@ -36445,6 +36871,7 @@ class screendata {
 	//
 	// Temporary only, for permanent use [Game->LoadTempScreen] and [mapdata::State].
 	//
+	// @versionadded 2.55.8
 	// @zasm
 	//   POP D2
 	//   REGION_TRIGGER_SECRETS D2
@@ -36543,9 +36970,12 @@ class screendata {
 	//   SCRTRIGGERCOMBO2 D2 D3 D1
 	internal bool TriggerCombo(int layer, int pos, int trig_index = 0);
 
-	// Returns a pointer to the nth [portal] on the screen.
+	// Returns a pointer to the nth [portal] on the screen, counting from 0 like
+	// [Portals] does. Pass -1 for the Magic Mirror's portal, which is not one of
+	// [Portals] and always exists: it does nothing while its [portal::DMap] is -1.
 	//
-	// @param [int] n - Between 1 and [NumPortals] (inclusive).
+	// @param n - Between 0 and [NumPortals] - 1 (inclusive), or -1.
+	// @versionchanged 2.55.20 Did not work before this version. Recompile scripts to get the fix.
 	// @zasm
 	//   POP D2
 	//   LOADPORTAL D2
@@ -36711,8 +37141,10 @@ class shopdata {
 	internal shopdata();
 
 	// Returns the type of the shop, where:
-	// TODO document values
+	// - 1 is an item shop, from [Game->LoadShopData]
+	// - 2 is an info shop, from [Game->LoadInfoShopData]
 	//
+	// @versionchanged 2.55.20 No longer returns 1 (item shop) for the first info shop.
 	// @zasm_var SHOPDATATYPE
 	internal const int Type;
 
@@ -36797,12 +37229,27 @@ class sprite {
 	// @zasm_var SPRITE_CURRENT_SCREEN
 	internal const int CurrentScreen;
 
+	// The position of the sprite. In a scrolling region this is relative to the
+	// top-left of the region.
+	//
+	// [ffc], [portal]: Always keeps the fractional part, whatever the quest rules say.
+	//
 	// @zasm_var SPRITE_X
 	internal int X;
 
+	// The position of the sprite. In a scrolling region this is relative to the
+	// top-left of the region.
+	//
+	// [ffc], [portal]: Always keeps the fractional part, whatever the quest rules say.
+	//
 	// @zasm_var SPRITE_Y
 	internal int Y;
 
+	// The position of the sprite on the Z axis.
+	//
+	// [ffc]: Not used.
+	// [npc]: Writing does nothing for enemy types that are never in the air.
+	//
 	// @zasm_var SPRITE_Z
 	internal int Z;
 
@@ -36818,19 +37265,18 @@ class sprite {
 	//
 	// This value is affected by [FakeJump] instead of [Jump].
 	//
+	// [ffc]: Not used.
+	// [npc]: Writing does nothing for enemy types that are never in the air.
+	//
 	// @zasm_var SPRITE_FAKE_Z
 	internal int FakeZ;
 
 	// The visual offset, in pixels. Defaults to 0.
 	//
-	// [ffc]: currently not supported.
-	//
 	// @zasm_var SPRITE_X_OFFSET
 	internal int DrawXOffset;
 
 	// The visual offset, in pixels. Defaults to 0.
-	//
-	// [ffc]: currently not supported.
 	//
 	// @zasm_var SPRITE_Y_OFFSET
 	internal int DrawYOffset;
@@ -36847,6 +37293,7 @@ class sprite {
 	// Does nothing if the QR 'Old (Faster) Sprite Drawing' is enabled.
 	//
 	// [ffc]: currently not supported.
+	// [lweapon], [eweapon]: Set by the engine while `AutoRotate` is enabled.
 	//
 	// @zasm_var SPRITE_ROTATION
 	internal int Rotation;
@@ -36863,6 +37310,11 @@ class sprite {
 	// engine each frame if [Animation] is enabled.
 	//
 	// [ffc]: Not used - set [ffc::Data] to the desired combo instead.
+	// [portal]: While [Animation] is enabled, set each frame to [portal::OriginalTile] plus [portal::AFrame].
+	// [Hero]: Set by the engine every frame unless [Animation] is false. The quest rule
+	// `qr_OLD_HERO_SCRIPT_GRAPHICS` changes this, see [ScriptTile].
+	// [itemsprite]: An item whose tile is 0 is not drawn, even if [ScriptTile] is set.
+	// [itemsprite], [npc]: Set by the engine while the sprite is falling, drowning or dying.
 	//
 	// @zasm_var SPRITE_TILE
 	internal int Tile;
@@ -36872,6 +37324,11 @@ class sprite {
 	// Defaults to -1.
 	//
 	// [ffc]: currently not supported.
+	// [Hero]: With the quest rule `qr_OLD_HERO_SCRIPT_GRAPHICS` (on for older quests):
+	// this defaults to 0 and only a value above 0 is used (so tile 0 cannot be displayed), the
+	// attack animation still moves on from the tile, the tile and [ScriptFlip] are written to
+	// [Tile] and [Flip], and [Animation] does nothing.
+	// [npc]: May not be used by enemies made of several segments.
 	//
 	// @zasm_var SPRITE_SCRIPT_TILE
 	internal int ScriptTile;
@@ -36880,6 +37337,9 @@ class sprite {
 	// If < -1, invisibility does not run out. If == -1, this is
 	// "engine invisibility", and the engine might clear it at any time.
 	//
+	// [portal]: An invisible portal still warps the Hero.
+	// [lweapon]: Swords and hammers are also hidden while the [Hero] is invisible.
+	//
 	// @versionadded 3.0
 	// @zasm_var SPRITE_INVIS_CLK
 	internal int InvisibleTimer;
@@ -36887,14 +37347,15 @@ class sprite {
 	// If the sprite should be extended (large). Set to 3 to extend, 0 otherwise.
 	//
 	// [ffc]: Not used.
-	// [Hero]: Reset every frame based on current action, unless [ScriptTile] is > 0.
+	// [Hero]: Reset every frame based on current action, unless [ScriptTile] is set or
+	// [Animation] is false.
 	//
 	// @zasm_var SPRITE_EXTEND
 	internal int Extend;
 
 	// The width of the sprite's graphic, in tiles. Visual only. The upper-left corner is the first tile.
 	//
-	// Must set [Extend] to 3 to use (except for [fcc]).
+	// Must set [Extend] to 3 to use (except for [ffc]).
 	//
 	// Max value is 20.
 	//
@@ -36905,7 +37366,7 @@ class sprite {
 
 	// The height of the sprite's graphic, in tiles. Visual only. The upper-left corner is the first tile.
 	//
-	// Must set [Extend] to 3 to use (except for [fcc]).
+	// Must set [Extend] to 3 to use (except for [ffc]).
 	//
 	// Max value is 20.
 	//
@@ -36935,6 +37396,8 @@ class sprite {
 
 	// The drawing style to use.
 	//
+	// [ffc]: Only `DS_PHANTOM` is used, which draws it as the `FFCF_TRANS` flag in [ffc::Flags] does.
+	//
 	// @value [enum DrawStyle]
 
 	// @zasm_var SPRITE_DRAW_STYLE
@@ -36943,6 +37406,9 @@ class sprite {
 	// Upward velocity, in pixels per frame. Affected by gravity each frame, if
 	// [Gravity] is true.
 	//
+	// [ffc], [portal]: Not used.
+	// [npc]: Writing does nothing for enemy types that cannot fall.
+	//
 	// @zasm_var SPRITE_JUMP
 	internal int Jump;
 
@@ -36950,10 +37416,15 @@ class sprite {
 	// every frame; and this value is decreased by the gravity value until it is
 	// lower than the terminal velocity value.
 	//
+	// [ffc], [portal]: Not used.
+	// [npc]: Writing does nothing for enemy types that cannot fall.
+	//
 	// @zasm_var SPRITE_FAKE_JUMP
 	internal int FakeJump;
 
 	// If gravity affects this sprite in sideview mode. True by default.
+	//
+	// [ffc], [portal]: Not used.
 	//
 	// @zasm_var SPRITE_GRAVITY
 	internal bool Gravity;
@@ -36970,15 +37441,22 @@ class sprite {
 	
 	// If non-zero, overrides the current [GravityStrength].
 	//
+	// [ffc], [portal]: Not used.
+	//
 	// @zasm_var SPRITE_CUSTOM_GRAVITY_STRENGTH
 	internal int CustomGravityStrength;
 	
 	// If non-zero, overrides the current [TerminalVelocity].
 	//
+	// [ffc], [portal]: Not used.
+	//
 	// @zasm_var SPRITE_CUSTOM_TERMINAL_VELOCITY
 	internal int CustomTerminalVelocity;
 
 	// How to flip (or rotate) the sprite.
+	//
+	// [ffc]: Not used.
+	// [Hero]: Set by the engine every frame unless [Animation] is false.
 	//
 	// @value [TransformationType|TransformationType (FLIP_ or ROT_)]
 	// @zasm_var SPRITE_FLIP
@@ -36989,6 +37467,8 @@ class sprite {
 	//
 	// Defaults to -1.
 	//
+	// [ffc]: Not used.
+	//
 	// @zasm_var SPRITE_SCRIPT_FLIP
 	internal int ScriptFlip;
 
@@ -36997,31 +37477,47 @@ class sprite {
 	// Defaults to true.
 	//
 	// [ffc]: Not used.
+	// [Hero]: While false, the engine also leaves [Flip] and [Extend] alone. Not used with the
+	// quest rule `qr_OLD_HERO_SCRIPT_GRAPHICS`, see [ScriptTile].
 	//
 	// @zasm_var SPRITE_ENGINE_ANIMATE
 	internal bool Animation;
 
 	// The width of the hitbox, in pixels.
 	//
+	// [ffc]: The same value as [ffc::EffectWidth].
+	// [portal]: The hitbox is not used to decide when the Hero is warped.
+	// [lweapon], [eweapon]: Not used for exploding bombs, unless the QR 'Old Bomb Hitboxes' is enabled.
+	//
 	// @zasm_var SPRITE_HIT_WIDTH
 	internal int HitWidth;
 
 	// The height of the hitbox, in pixels.
+	//
+	// [ffc]: The same value as [ffc::EffectHeight].
+	// [portal]: The hitbox is not used to decide when the Hero is warped.
+	// [lweapon], [eweapon]: Not used for exploding bombs, unless the QR 'Old Bomb Hitboxes' is enabled.
 	//
 	// @zasm_var SPRITE_HIT_HEIGHT
 	internal int HitHeight;
 
 	// The height of the hitbox in the Z-axis, in pixels.
 	//
+	// [ffc]: Not used.
+	//
 	// @zasm_var SPRITE_HIT_ZHEIGHT
 	internal int HitZHeight;
 
 	// The hitbox offset, in pixels.
 	//
+	// [ffc]: Not used for collision.
+	//
 	// @zasm_var SPRITE_HIT_OFFSET_X
 	internal int HitXOffset;
 
 	// The hitbox offset, in pixels.
+	//
+	// [ffc]: Not used for collision.
 	//
 	// @zasm_var SPRITE_HIT_OFFSET_Y
 	internal int HitYOffset;
@@ -37031,6 +37527,8 @@ class sprite {
 	// of falling.
 	//
 	// [Hero]: Setting [Hero->Action] to [LA_FALLING] also sets this to 70.
+	//
+	// [ffc], [portal]: Not used.
 	//
 	// @zasm_var SPRITE_FALL_CLK
 	internal int Falling;
@@ -37049,16 +37547,23 @@ class sprite {
 	//
 	// Setting [Falling] will overwrite this value.
 	//
+	// [ffc], [portal]: Not used.
+	//
 	// @zasm_var SPRITE_FALL_CMB
 	internal int FallCombo;
 
 	// The sprite's movement flags.
 	//
-	// @value [enum MoveFlag]
+	// [ffc], [portal]: Not used.
+	//
+	// @index [enum MoveFlag]
 	// @zasm_var SPRITE_MOVE_FLAGS
 	internal bool MoveFlags[];
 
 	// The size of the light emitted by this sprite, in pixels.
+	//
+	// The [Hero], enemies, weapons and ffcs still emit light while not drawn (for example
+	// because of [InvisibleTimer]). Items, and enemies while phased out or submerged, do not.
 	//
 	// @zasm_var SPRITE_LIGHT_RADIUS
 	internal int LightRadius;
@@ -37072,6 +37577,9 @@ class sprite {
 	// The sprite has no collision for this many frames.
 	// If < 0, does not run out.
 	//
+	// [ffc]: Counts down, but has no effect.
+	// [portal]: Not used.
+	//
 	// @versionadded 3.0
 	// @zasm_var SPRITE_NOCOLL_CLK
 	internal int NoCollisionTimer;
@@ -37084,12 +37592,14 @@ class sprite {
 
 	// If the sprite is currently being switch-hooked.
 	//
-	// Note: currently not supported for [ffc], [Hero].
+	// [portal]: Not supported.
 	//
 	// @zasm_var SPRITE_SWHOOKED
 	internal const bool SwitchHooked;
 
 	// The [spritedata] ID to use for the sprite's shadow.
+	//
+	// [ffc], [portal]: Not used. These never draw a shadow.
 	//
 	// @value [enum SpriteID]
 	// @zasm_var SPRITE_SHADOW_SPR
@@ -37099,20 +37609,28 @@ class sprite {
 	// sprite is not drowning. Max value of 64, which is the value at the start
 	// of drowning.
 	//
+	// [ffc], [portal]: Not used.
+	//
 	// @zasm_var SPRITE_DROWN_CLK
 	internal int Drowning;
 
 	// The liquid combo the sprite is drowning in, if it is drowning.
+	//
+	// [ffc], [portal]: Not used.
 	//
 	// @zasm_var SPRITE_DROWN_CMB
 	internal int DrownCombo;
 
 	// Offset for the sprite's shadow.
 	//
+	// [ffc], [portal]: Not used.
+	//
 	// @zasm_var SPRITE_SHADOW_XOFS
 	internal int ShadowXOffset;
 
 	// Offset for the sprite's shadow.
+	//
+	// [ffc], [portal]: Not used.
 	//
 	// @zasm_var SPRITE_SHADOW_YOFS
 	internal int ShadowYOffset;
@@ -37123,6 +37641,7 @@ class sprite {
 	// Disabled if 0 (the sprite is never suspended).
 	//
 	// [Hero]: Does not apply.
+	// [portal]: Does not apply.
 	//
 	// @versionadded 3.0
 	// @default 48 for eweapons and npcs, 0 for all other sprites
@@ -37149,6 +37668,7 @@ class sprite {
 	//
 	// [Hero]: Does not apply.
 	// [ffc]: Does not apply for changers or stationary FFCs.
+	// [portal]: Does not apply.
 	//
 	// @versionadded 3.0
 	// @default 0
@@ -37158,6 +37678,7 @@ class sprite {
 	// An array of 32 misc values for scripts to use.
 	//
 	// [ffc]: only 16 values.
+	// [portal]: The Magic Mirror's portal is reset whenever it is reloaded (every screen change), losing these and anything it owns.
 	//
 	// @zasm_var SPRITE_MISCD
 	internal untyped Misc[];
@@ -38443,10 +38964,13 @@ class subscreenwidget {
 	// @zasm_var SUBWIDGREQ_DMAP
 	internal bool RequiredDMaps[];
 	
-	// The current map's index must be true in this array (or every index of
-	// this array must be false) for the widget to be active/visible.
+	// The current map (see [Game->CurMap]) must be true in this array (or
+	// every index of this array must be false) for the widget to be
+	// active/visible.
 	//
-	// @length [Game->MapCount]
+	// Indexed by map number, which starts at 1, so index 0 is unused.
+	//
+	// @length 256
 	//
 	// @versionadded 3.0
 	// @zasm_var SUBWIDGREQ_MAP
@@ -38770,7 +39294,7 @@ class subscreenwidget {
 	// - [SUBWIDG_SELECTEDTEXT]
 	// - [SUBWIDG_ITEMCOOLDOWNTEXT]
 	//
-	// @value [enum Font]
+	// @value [enum FontType]
 
 	// @zasm_var SUBWIDGTY_FONT
 	internal int Font;
@@ -39411,7 +39935,7 @@ enum ViewportMode
 
 // Defines the visible portion of the current [Region] - aka, what the player currently sees.
 //
-// For an example usage, see: https://github.com/ZQuestClassic/ZQuestClassic/blob/main/tests/scripts/playground/auto/viewport.zs
+// For an example usage, see: https://github.com/ZQuestClassic/ZQuestClassic/blob/main/tests/scripts/auto/viewport.zs
 //
 // Access with `Viewport->`.
 //
@@ -39587,12 +40111,12 @@ class Viewport {
 	}
 }
 
-internal const Viewport Viewport;
+internal const Viewport Viewport; // @versionadded 2.55.9
 // Flags for [weapondata::MiscFlags]
 // @versionadded 3.0
 enum WeapDataFlag
 {
-	// If the [weapondata::LightRadius] and [weapondata::LightOffset] first values
+	// If the [weapondata::BurnLightRadius] and [weapondata::BurnLightOffset] first values
 	// should be applied, even if [WFLAG_UPDATE_BURNSPR] is not set for the weapon.
 	WDATA_GLOW_RAD,
 	// If the [weapondata::Step] should be applied.
@@ -39629,6 +40153,7 @@ class weapondata {
 	// Flags related to movement.
 	//
 	// @index [enum MoveFlag]
+	// @length 11
 	// @zasm_var WEAPDATA_MOVE_FLAGS
 	internal bool MoveFlags[];
 	
@@ -39950,7 +40475,7 @@ class ZInfo {
 	//
 	// @param [ItemType] itemclass_id
 	// @versionadded 3.0
-	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Known as `Module->GetItemClass` in 2.55.
+	// @versionchanged 2.55.17 The buffer is now resized to fit if it is too small (it used to be truncated, with an error). Older quests still truncate, via [qr_OLD_SCRIPTS_TRUNCATE_TO_ARRAY_SIZE]. Known as `Module->GetItemClass` in 2.55.
 	// @zasm
 	//   POP D2
 	//   POP D3
@@ -42354,8 +42879,9 @@ eweapon RunEWeaponScriptAt(int ID, int scriptNum, int x, int y, untyped[] args =
 	return obj;
 }
 
-DEFINE MIN_ITEMDATASCRIPT = 1;
-DEFINE MAX_ITEMDATASCRIPT = 255;
+DEFINE MIN_ITEMDATASCRIPT = 1; // @versionadded 2.55.13
+DEFINE MAX_ITEMDATASCRIPT = 255; // @versionadded 2.55.13
+// @versionadded 2.55.13
 int CheckItemDataScript(char32[] scriptname)
 {
 	int id = Game->GetItemScript(scriptname);
@@ -46319,6 +46845,8 @@ int GetLayerComboT(int layer, int pos)
 
 //A shorthand way to get a combo on the current layer.
 //Layer 0 is the screen itself.
+//
+// @versionadded 2.55.12
 int GetLayerComboE(int layer, int pos)
 {
 	if (layer < 0 || layer > 6)
@@ -47828,8 +48356,9 @@ namespace std
 		int x = (x1-x2);
 		int y = (y1-y2);
 		return Sqrt(x*x+y*y);
-	}// Chooses one of the options randomly and fairly.
+	}
 
+	// Chooses one of the options randomly and fairly.
 	float Choose(float a, float b)
 	{
 		return ( (!Rand(2)) ? a : b );
@@ -48202,12 +48731,16 @@ bool GetNPCMiscFlag(npc e, int flag)
 }
 
 // Returns the total amount the player has in a counter after its respective Drain Counter is taken into account.
+//
+// @versionadded 2.55.12
 int DrainedCounter(int counter)
 {
 	return Clamp(Game->Counter[counter] + Game->DCounter[counter], 0, Game->MCounter[counter]);
 }
 
 //Takes player inputs and converts them to a direction
+//
+// @versionadded 2.55.12
 int InputToDir(bool diagonal = true)
 {
 	if(Input->Button[CB_UP]) //Up directions
@@ -48236,6 +48769,8 @@ int InputToDir(bool diagonal = true)
 }
 
 //Takes a direction and inputs it for the player.
+//
+// @versionadded 2.55.12
 void DirToInput(int dir, bool val = true)
 {
 	if(dir == DIR_UP || dir == DIR_UPLEFT || dir == DIR_UPRIGHT)
@@ -48249,6 +48784,8 @@ void DirToInput(int dir, bool val = true)
 }
 
 //Takes player inputs and converts them to a direction
+//
+// @versionadded 2.55.12
 int PressToDir(bool diagonal = true)
 {
 	if(Input->Press[CB_UP]) //Up directions
@@ -48277,6 +48814,8 @@ int PressToDir(bool diagonal = true)
 }
 
 //Takes a direction and inputs it for the player.
+//
+// @versionadded 2.55.12
 void DirToPress(int dir, bool val = true)
 {
 	if(dir == DIR_UP || dir == DIR_UPLEFT || dir == DIR_UPRIGHT)

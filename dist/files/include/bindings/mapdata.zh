@@ -684,7 +684,16 @@ class mapdata {
 	// @zasm_var MAPDATA_MUSIC
 	internal musicdata Music;
 
-	// The 'Screen MIDI' to play for this screen.
+	// The 'Screen MIDI' to play for this screen, in the numbering from before [musicdata]:
+	//
+	// - -4: use the dmap's music (as [MUSIC_INHERIT])
+	// - -3: no music (as [MUSIC_SILENCE])
+	// - -2, -1, 0: the built-in overworld, dungeon and level 9 MIDIs
+	// - 1 and up: the quest's own MIDIs
+	//
+	// Reads -1 when the music has enhanced music, which this numbering can't
+	// express. Setting it to a MIDI finds a [musicdata] that plays only that MIDI,
+	// or makes one.
 	//
 	// @deprecated Use [Music] / [musicdata::MIDI] instead!
 	// @zasm_var MAPDATASCREENMIDI
@@ -697,11 +706,17 @@ class mapdata {
 	// @zasm_var MAPDATA_FLAG
 	internal bool Flag[];
 
-	// Multiple bitflags, split into groups.
+	// The screen's flags as the engine stores them: 11 bytes of bitflags, each
+	// 0 to 255. Bit `b` of `Flags[i]` is `Flag[i * 8 + b]`, so the bits are
+	// numbered by [enum ScreenFlag].
+	//
+	// These are not split into groups by [ScreenFlagGroup] like
+	// [mapdata::SFlags] and [screendata::Flags] are. [screendata::ScreenFlags]
+	// is the same as this, for a screendata.
 	//
 	// @deprecated Use [var Flag] instead!
-	// @index [enum ScreenFlagGroup]
-	// @value Varies based on [ScreenFlagGroup]
+	// @length 11
+	// @value 0 to 255.
 	// @zasm_var MAPDATAFLAGS
 	internal int Flags[];
 
@@ -893,7 +908,11 @@ class mapdata {
 	// @zasm_var MAPDATAHASITEM
 	internal int HasItem;
 
+	// Multiple bitflags, split into groups.
+	//
 	// @deprecated Use [var Flag] instead!
+	// @index [enum ScreenFlagGroup]
+	// @value Varies based on [ScreenFlagGroup]
 	// @zasm_var MAPDATASCREENFLAGSD
 	internal const int SFlags[];
 
@@ -932,6 +951,8 @@ class mapdata {
 
 	// Returns true if the given x,y position on the screen is 'solid'.
 	//
+	// @versionchanged 2.55.18 For mapdata from [Game->LoadMapData], now checks the right map and
+	// layer screen.
 	// @zasm
 	//   POP D2
 	//   POP D1

@@ -59,12 +59,27 @@ class sprite {
 	// @zasm_var SPRITE_CURRENT_SCREEN
 	internal const int CurrentScreen;
 
+	// The position of the sprite. In a scrolling region this is relative to the
+	// top-left of the region.
+	//
+	// [ffc], [portal]: Always keeps the fractional part, whatever the quest rules say.
+	//
 	// @zasm_var SPRITE_X
 	internal int X;
 
+	// The position of the sprite. In a scrolling region this is relative to the
+	// top-left of the region.
+	//
+	// [ffc], [portal]: Always keeps the fractional part, whatever the quest rules say.
+	//
 	// @zasm_var SPRITE_Y
 	internal int Y;
 
+	// The position of the sprite on the Z axis.
+	//
+	// [ffc]: Not used.
+	// [npc]: Writing does nothing for enemy types that are never in the air.
+	//
 	// @zasm_var SPRITE_Z
 	internal int Z;
 
@@ -80,19 +95,18 @@ class sprite {
 	//
 	// This value is affected by [FakeJump] instead of [Jump].
 	//
+	// [ffc]: Not used.
+	// [npc]: Writing does nothing for enemy types that are never in the air.
+	//
 	// @zasm_var SPRITE_FAKE_Z
 	internal int FakeZ;
 
 	// The visual offset, in pixels. Defaults to 0.
 	//
-	// [ffc]: currently not supported.
-	//
 	// @zasm_var SPRITE_X_OFFSET
 	internal int DrawXOffset;
 
 	// The visual offset, in pixels. Defaults to 0.
-	//
-	// [ffc]: currently not supported.
 	//
 	// @zasm_var SPRITE_Y_OFFSET
 	internal int DrawYOffset;
@@ -109,6 +123,7 @@ class sprite {
 	// Does nothing if the QR 'Old (Faster) Sprite Drawing' is enabled.
 	//
 	// [ffc]: currently not supported.
+	// [lweapon], [eweapon]: Set by the engine while `AutoRotate` is enabled.
 	//
 	// @zasm_var SPRITE_ROTATION
 	internal int Rotation;
@@ -125,6 +140,11 @@ class sprite {
 	// engine each frame if [Animation] is enabled.
 	//
 	// [ffc]: Not used - set [ffc::Data] to the desired combo instead.
+	// [portal]: While [Animation] is enabled, set each frame to [portal::OriginalTile] plus [portal::AFrame].
+	// [Hero]: Set by the engine every frame unless [Animation] is false. The quest rule
+	// `qr_OLD_HERO_SCRIPT_GRAPHICS` changes this, see [ScriptTile].
+	// [itemsprite]: An item whose tile is 0 is not drawn, even if [ScriptTile] is set.
+	// [itemsprite], [npc]: Set by the engine while the sprite is falling, drowning or dying.
 	//
 	// @zasm_var SPRITE_TILE
 	internal int Tile;
@@ -134,6 +154,11 @@ class sprite {
 	// Defaults to -1.
 	//
 	// [ffc]: currently not supported.
+	// [Hero]: With the quest rule `qr_OLD_HERO_SCRIPT_GRAPHICS` (on for older quests):
+	// this defaults to 0 and only a value above 0 is used (so tile 0 cannot be displayed), the
+	// attack animation still moves on from the tile, the tile and [ScriptFlip] are written to
+	// [Tile] and [Flip], and [Animation] does nothing.
+	// [npc]: May not be used by enemies made of several segments.
 	//
 	// @zasm_var SPRITE_SCRIPT_TILE
 	internal int ScriptTile;
@@ -142,6 +167,9 @@ class sprite {
 	// If < -1, invisibility does not run out. If == -1, this is
 	// "engine invisibility", and the engine might clear it at any time.
 	//
+	// [portal]: An invisible portal still warps the Hero.
+	// [lweapon]: Swords and hammers are also hidden while the [Hero] is invisible.
+	//
 	// @versionadded 3.0
 	// @zasm_var SPRITE_INVIS_CLK
 	internal int InvisibleTimer;
@@ -149,14 +177,15 @@ class sprite {
 	// If the sprite should be extended (large). Set to 3 to extend, 0 otherwise.
 	//
 	// [ffc]: Not used.
-	// [Hero]: Reset every frame based on current action, unless [ScriptTile] is > 0.
+	// [Hero]: Reset every frame based on current action, unless [ScriptTile] is set or
+	// [Animation] is false.
 	//
 	// @zasm_var SPRITE_EXTEND
 	internal int Extend;
 
 	// The width of the sprite's graphic, in tiles. Visual only. The upper-left corner is the first tile.
 	//
-	// Must set [Extend] to 3 to use (except for [fcc]).
+	// Must set [Extend] to 3 to use (except for [ffc]).
 	//
 	// Max value is 20.
 	//
@@ -167,7 +196,7 @@ class sprite {
 
 	// The height of the sprite's graphic, in tiles. Visual only. The upper-left corner is the first tile.
 	//
-	// Must set [Extend] to 3 to use (except for [fcc]).
+	// Must set [Extend] to 3 to use (except for [ffc]).
 	//
 	// Max value is 20.
 	//
@@ -197,6 +226,8 @@ class sprite {
 
 	// The drawing style to use.
 	//
+	// [ffc]: Only `DS_PHANTOM` is used, which draws it as the `FFCF_TRANS` flag in [ffc::Flags] does.
+	//
 	// @value [enum DrawStyle]
 
 	// @zasm_var SPRITE_DRAW_STYLE
@@ -205,6 +236,9 @@ class sprite {
 	// Upward velocity, in pixels per frame. Affected by gravity each frame, if
 	// [Gravity] is true.
 	//
+	// [ffc], [portal]: Not used.
+	// [npc]: Writing does nothing for enemy types that cannot fall.
+	//
 	// @zasm_var SPRITE_JUMP
 	internal int Jump;
 
@@ -212,10 +246,15 @@ class sprite {
 	// every frame; and this value is decreased by the gravity value until it is
 	// lower than the terminal velocity value.
 	//
+	// [ffc], [portal]: Not used.
+	// [npc]: Writing does nothing for enemy types that cannot fall.
+	//
 	// @zasm_var SPRITE_FAKE_JUMP
 	internal int FakeJump;
 
 	// If gravity affects this sprite in sideview mode. True by default.
+	//
+	// [ffc], [portal]: Not used.
 	//
 	// @zasm_var SPRITE_GRAVITY
 	internal bool Gravity;
@@ -232,15 +271,22 @@ class sprite {
 	
 	// If non-zero, overrides the current [GravityStrength].
 	//
+	// [ffc], [portal]: Not used.
+	//
 	// @zasm_var SPRITE_CUSTOM_GRAVITY_STRENGTH
 	internal int CustomGravityStrength;
 	
 	// If non-zero, overrides the current [TerminalVelocity].
 	//
+	// [ffc], [portal]: Not used.
+	//
 	// @zasm_var SPRITE_CUSTOM_TERMINAL_VELOCITY
 	internal int CustomTerminalVelocity;
 
 	// How to flip (or rotate) the sprite.
+	//
+	// [ffc]: Not used.
+	// [Hero]: Set by the engine every frame unless [Animation] is false.
 	//
 	// @value [TransformationType|TransformationType (FLIP_ or ROT_)]
 	// @zasm_var SPRITE_FLIP
@@ -251,6 +297,8 @@ class sprite {
 	//
 	// Defaults to -1.
 	//
+	// [ffc]: Not used.
+	//
 	// @zasm_var SPRITE_SCRIPT_FLIP
 	internal int ScriptFlip;
 
@@ -259,31 +307,47 @@ class sprite {
 	// Defaults to true.
 	//
 	// [ffc]: Not used.
+	// [Hero]: While false, the engine also leaves [Flip] and [Extend] alone. Not used with the
+	// quest rule `qr_OLD_HERO_SCRIPT_GRAPHICS`, see [ScriptTile].
 	//
 	// @zasm_var SPRITE_ENGINE_ANIMATE
 	internal bool Animation;
 
 	// The width of the hitbox, in pixels.
 	//
+	// [ffc]: The same value as [ffc::EffectWidth].
+	// [portal]: The hitbox is not used to decide when the Hero is warped.
+	// [lweapon], [eweapon]: Not used for exploding bombs, unless the QR 'Old Bomb Hitboxes' is enabled.
+	//
 	// @zasm_var SPRITE_HIT_WIDTH
 	internal int HitWidth;
 
 	// The height of the hitbox, in pixels.
+	//
+	// [ffc]: The same value as [ffc::EffectHeight].
+	// [portal]: The hitbox is not used to decide when the Hero is warped.
+	// [lweapon], [eweapon]: Not used for exploding bombs, unless the QR 'Old Bomb Hitboxes' is enabled.
 	//
 	// @zasm_var SPRITE_HIT_HEIGHT
 	internal int HitHeight;
 
 	// The height of the hitbox in the Z-axis, in pixels.
 	//
+	// [ffc]: Not used.
+	//
 	// @zasm_var SPRITE_HIT_ZHEIGHT
 	internal int HitZHeight;
 
 	// The hitbox offset, in pixels.
 	//
+	// [ffc]: Not used for collision.
+	//
 	// @zasm_var SPRITE_HIT_OFFSET_X
 	internal int HitXOffset;
 
 	// The hitbox offset, in pixels.
+	//
+	// [ffc]: Not used for collision.
 	//
 	// @zasm_var SPRITE_HIT_OFFSET_Y
 	internal int HitYOffset;
@@ -293,6 +357,8 @@ class sprite {
 	// of falling.
 	//
 	// [Hero]: Setting [Hero->Action] to [LA_FALLING] also sets this to 70.
+	//
+	// [ffc], [portal]: Not used.
 	//
 	// @zasm_var SPRITE_FALL_CLK
 	internal int Falling;
@@ -311,16 +377,23 @@ class sprite {
 	//
 	// Setting [Falling] will overwrite this value.
 	//
+	// [ffc], [portal]: Not used.
+	//
 	// @zasm_var SPRITE_FALL_CMB
 	internal int FallCombo;
 
 	// The sprite's movement flags.
 	//
-	// @value [enum MoveFlag]
+	// [ffc], [portal]: Not used.
+	//
+	// @index [enum MoveFlag]
 	// @zasm_var SPRITE_MOVE_FLAGS
 	internal bool MoveFlags[];
 
 	// The size of the light emitted by this sprite, in pixels.
+	//
+	// The [Hero], enemies, weapons and ffcs still emit light while not drawn (for example
+	// because of [InvisibleTimer]). Items, and enemies while phased out or submerged, do not.
 	//
 	// @zasm_var SPRITE_LIGHT_RADIUS
 	internal int LightRadius;
@@ -334,6 +407,9 @@ class sprite {
 	// The sprite has no collision for this many frames.
 	// If < 0, does not run out.
 	//
+	// [ffc]: Counts down, but has no effect.
+	// [portal]: Not used.
+	//
 	// @versionadded 3.0
 	// @zasm_var SPRITE_NOCOLL_CLK
 	internal int NoCollisionTimer;
@@ -346,12 +422,14 @@ class sprite {
 
 	// If the sprite is currently being switch-hooked.
 	//
-	// Note: currently not supported for [ffc], [Hero].
+	// [portal]: Not supported.
 	//
 	// @zasm_var SPRITE_SWHOOKED
 	internal const bool SwitchHooked;
 
 	// The [spritedata] ID to use for the sprite's shadow.
+	//
+	// [ffc], [portal]: Not used. These never draw a shadow.
 	//
 	// @value [enum SpriteID]
 	// @zasm_var SPRITE_SHADOW_SPR
@@ -361,20 +439,28 @@ class sprite {
 	// sprite is not drowning. Max value of 64, which is the value at the start
 	// of drowning.
 	//
+	// [ffc], [portal]: Not used.
+	//
 	// @zasm_var SPRITE_DROWN_CLK
 	internal int Drowning;
 
 	// The liquid combo the sprite is drowning in, if it is drowning.
+	//
+	// [ffc], [portal]: Not used.
 	//
 	// @zasm_var SPRITE_DROWN_CMB
 	internal int DrownCombo;
 
 	// Offset for the sprite's shadow.
 	//
+	// [ffc], [portal]: Not used.
+	//
 	// @zasm_var SPRITE_SHADOW_XOFS
 	internal int ShadowXOffset;
 
 	// Offset for the sprite's shadow.
+	//
+	// [ffc], [portal]: Not used.
 	//
 	// @zasm_var SPRITE_SHADOW_YOFS
 	internal int ShadowYOffset;
@@ -385,6 +471,7 @@ class sprite {
 	// Disabled if 0 (the sprite is never suspended).
 	//
 	// [Hero]: Does not apply.
+	// [portal]: Does not apply.
 	//
 	// @versionadded 3.0
 	// @default 48 for eweapons and npcs, 0 for all other sprites
@@ -411,6 +498,7 @@ class sprite {
 	//
 	// [Hero]: Does not apply.
 	// [ffc]: Does not apply for changers or stationary FFCs.
+	// [portal]: Does not apply.
 	//
 	// @versionadded 3.0
 	// @default 0
@@ -420,6 +508,7 @@ class sprite {
 	// An array of 32 misc values for scripts to use.
 	//
 	// [ffc]: only 16 values.
+	// [portal]: The Magic Mirror's portal is reset whenever it is reloaded (every screen change), losing these and anything it owns.
 	//
 	// @zasm_var SPRITE_MISCD
 	internal untyped Misc[];

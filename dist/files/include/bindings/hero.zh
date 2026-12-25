@@ -967,11 +967,14 @@ class hero {
 	//
 	// @param [ItemSlot] slot
 	// @param [ItemRequireBitflags] force
+	// @versionchanged 2.55.20 No longer ignores [force] when it is a constant, changes the X button
+	// when setting the Y button, or removes item 255 from the inventory when clearing a button with
+	// an [itm_id] of -1.
 	// @zasm
-	//   POP D6
+	//   POP D2
 	//   POP D1
 	//   POP D0
-	//   SETR SETITEMSLOT D6
+	//   SETR SETITEMSLOT D2
 	internal void SetItemSlot(int itm_id, int slot, int force);
 
 	// @zasm
@@ -1104,7 +1107,7 @@ class hero {
 	// @value [enum MouseButtonBitflags]
 
 	// @zasm_var INPUTMOUSEB
-	internal int InputMouseB;
+	internal const int InputMouseB;
 
 	// @deprecated_future Use [Input->Button] instead!
 	// @zasm_var INPUTAXISUP
